@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Illustrated Advanced Python | Morteza Kiadi</title>
+<meta name="description" content="Advanced Python in pictures: the data model, decorators, type hints, protocols, generators, concurrency, descriptors and metaclasses. 18 lessons, 103 original diagrams.">
+<meta property="og:title" content="Illustrated Advanced Python">
+<meta property="og:description" content="How Python really works underneath, in pictures.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/01-the-data-model/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="https://mortezakiadi.github.io/aboutme/">&larr; Morteza Kiadi</a>
+    <nav aria-label="On this page">
+      <a href="#objects">How Python sees your data</a><a href="#functions">Functions and types</a><a href="#classes">Classes, protocols and generators</a><a href="#concurrency">Concurrency and metaprogramming</a><a href="#capstone">Capstone</a>
+      <a href="#about">About</a>
+    </nav>
+  </div>
+  <header class="wrap hero">
+    <div>
+      <p class="kicker">A picture-first course, for people who already write Python</p>
+      <h1><span>Illustrated</span><span>Advanced Python</span></h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+      <p class="lede">See what Python does when you write len(x), @decorator, yield or await.</p>
+      <p class="bio">18 short lessons in four parts: how Python sees your data, functions and types, classes and generators, and concurrency and metaprogramming. A capstone puts it all together in a small framework. Every idea is a picture first, with numbered notes on the picture, plain words, and code you can run on a laptop.</p>
+      <div class="actions">
+        <a class="btn btn--solid" href="01-the-data-model/">Start with Lesson 1</a>
+        <a class="btn" href="https://github.com/mortezakiadi/advanced-python">See the code</a>
+      </div>
+    </div>
+    <svg class="sketch" viewBox="0 0 480 370" role="img" aria-labelledby="sk-title sk-desc">
+<title id="sk-title">The course as steps</title><desc id="sk-desc">Five sticky notes climb like stairs: objects, functions, classes, concurrency, and the capstone. A red arrow says: look under the hood.</desc>
+<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
+<rect class="pop f-yellow" style="--d:0.30s" x="16" y="296" width="196" height="60" transform="rotate(-2 114 326)"/>
+<path class="draw" pathLength="1" style="--d:0.00s" d="M10 292 L214 290 L216 358 L11 360 Z"/>
+<text class="n pop" style="--d:0.35s" x="26" y="333">1</text>
+<text class="t pop" style="--d:0.35s" x="52" y="320">Objects</text>
+<text class="s pop" style="--d:0.35s" x="52" y="342">the data model</text>
+<rect class="pop f-blue" style="--d:0.50s" x="72" y="224" width="196" height="60" transform="rotate(1.5 170 254)"/>
+<path class="draw" pathLength="1" style="--d:0.15s" d="M66 220 L270 218 L272 286 L67 288 Z"/>
+<text class="n pop" style="--d:0.55s" x="82" y="261">2</text>
+<text class="t pop" style="--d:0.55s" x="108" y="248">Functions</text>
+<text class="s pop" style="--d:0.55s" x="108" y="270">decorators, types</text>
+<rect class="pop f-green" style="--d:0.70s" x="128" y="152" width="196" height="60" transform="rotate(-1.5 226 182)"/>
+<path class="draw" pathLength="1" style="--d:0.30s" d="M122 148 L326 146 L328 214 L123 216 Z"/>
+<text class="n pop" style="--d:0.75s" x="138" y="189">3</text>
+<text class="t pop" style="--d:0.75s" x="164" y="176">Classes</text>
+<text class="s pop" style="--d:0.75s" x="164" y="198">protocols, generators</text>
+<rect class="pop f-pink" style="--d:0.90s" x="184" y="80" width="196" height="60" transform="rotate(2 282 110)"/>
+<path class="draw" pathLength="1" style="--d:0.45s" d="M178 76 L382 74 L384 142 L179 144 Z"/>
+<text class="n pop" style="--d:0.95s" x="194" y="117">4</text>
+<text class="t pop" style="--d:0.95s" x="220" y="104">Concurrency</text>
+<text class="s pop" style="--d:0.95s" x="220" y="126">threads, async, meta</text>
+<rect class="pop f-orange" style="--d:1.10s" x="240" y="8" width="196" height="60" transform="rotate(-1 338 38)"/>
+<path class="draw" pathLength="1" style="--d:0.60s" d="M234 4 L438 2 L440 70 L235 72 Z"/>
+<text class="n pop" style="--d:1.15s" x="250" y="45">5</text>
+<text class="t pop" style="--d:1.15s" x="276" y="32">Capstone</text>
+<text class="s pop" style="--d:1.15s" x="276" y="54">your own framework</text>
+<path class="draw red" pathLength="1" style="--d:1.3s" d="M300 300 C 380 290, 440 220, 452 96"/>
+<path class="draw red" pathLength="1" style="--d:1.6s" d="M438 110 L452 92 L466 110"/>
+<text class="note-text pop" style="--d:1.7s" x="246" y="330">look under</text>
+<text class="note-text pop" style="--d:1.7s" x="246" y="354">the hood</text>
+</svg>
+  </header>
+  <section class="wrap wall" id="objects" aria-labelledby="objects-title">
+    <div class="wall-head">
+      <h2 id="objects-title">How Python sees your data</h2>
+      <p>Special methods, collections, text, data classes, and what a variable really is.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--yellow" style="--r:-2deg" href="01-the-data-model/">
+          <span class="note-num">Lesson 1</span>
+          <span class="note-title">The data model</span>
+          <span class="note-body">len(x) is really x.__len__(). Special methods, operators, repr and truth.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Lesson 1</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1.5deg" href="02-sequences-dicts-and-sets/">
+          <span class="note-num">Lesson 2</span>
+          <span class="note-title">Sequences, dicts, sets</span>
+          <span class="note-body">Lists hold arrows, dicts compute slots. Slicing, unpacking, hashing and sets.</span>
+          <span class="note-tags">7 diagrams</span>
+          <span class="note-cta">Read Lesson 2</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1deg" href="03-text-and-bytes/">
+          <span class="note-num">Lesson 3</span>
+          <span class="note-title">Text and bytes</span>
+          <span class="note-body">&#x27;café&#x27; is 4 characters and 5 bytes. Code points, UTF-8, decoding and normalization.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Lesson 3</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:2deg" href="04-data-classes-and-enums/">
+          <span class="note-num">Lesson 4</span>
+          <span class="note-title">Data classes and enums</span>
+          <span class="note-body">@dataclass writes your methods. frozen records, invariants, pydantic, Enum and Flag.</span>
+          <span class="note-tags">6 diagrams</span>
+          <span class="note-cta">Read Lesson 4</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1.5deg" href="05-names-and-mutability/">
+          <span class="note-num">Lesson 5</span>
+          <span class="note-title">Names and mutability</span>
+          <span class="note-body">A variable is a label. Aliasing, == vs is, copies, the mutable default trap.</span>
+          <span class="note-tags">6 diagrams</span>
+          <span class="note-cta">Read Lesson 5</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <section class="wrap wall" id="functions" aria-labelledby="functions-title">
+    <div class="wall-head">
+      <h2 id="functions-title">Functions and types</h2>
+      <p>Functions as values, closures and decorators, and type hints that catch bugs early.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--blue" style="--r:1deg" href="06-functions-are-objects/">
+          <span class="note-num">Lesson 6</span>
+          <span class="note-title">Functions are objects</span>
+          <span class="note-body">Pass them, store them, return them. Higher-order functions, partial, strategies.</span>
+          <span class="note-tags">6 diagrams</span>
+          <span class="note-cta">Read Lesson 6</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-2deg" href="07-closures-and-decorators/">
+          <span class="note-num">Lesson 7</span>
+          <span class="note-title">Closures and decorators</span>
+          <span class="note-body">@decorator is f = decorator(f). Scopes, closures, wraps, factories, registries.</span>
+          <span class="note-tags">7 diagrams</span>
+          <span class="note-cta">Read Lesson 7</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1.5deg" href="08-type-hints/">
+          <span class="note-num">Lesson 8</span>
+          <span class="note-title">Type hints</span>
+          <span class="note-body">Python ignores them, mypy reads them. None bugs, generics, NewType, pydantic.</span>
+          <span class="note-tags">6 diagrams</span>
+          <span class="note-cta">Read Lesson 8</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <section class="wrap wall" id="classes" aria-labelledby="classes-title">
+    <div class="wall-head">
+      <h2 id="classes-title">Classes, protocols and generators</h2>
+      <p>Objects that feel built in, interfaces, inheritance, lazy iteration, and with, match and else.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--yellow" style="--r:-1deg" href="09-a-pythonic-object/">
+          <span class="note-num">Lesson 9</span>
+          <span class="note-title">A Pythonic object</span>
+          <span class="note-body">Vector(3, 4) done right: repr, eq and hash, properties, classmethods, slots.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Lesson 9</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="10-protocols-and-abcs/">
+          <span class="note-num">Lesson 10</span>
+          <span class="note-title">Protocols and ABCs</span>
+          <span class="note-body">If it has .read(), it is a file. Duck typing, Protocol, ABC, collections.abc.</span>
+          <span class="note-tags">6 diagrams</span>
+          <span class="note-cta">Read Lesson 10</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1.5deg" href="11-inheritance-and-composition/">
+          <span class="note-num">Lesson 11</span>
+          <span class="note-title">Inheritance</span>
+          <span class="note-body">MRO, super(), the built-in subclass trap, Liskov, composition and mixins.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Lesson 11</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1deg" href="12-iterators-and-generators/">
+          <span class="note-num">Lesson 12</span>
+          <span class="note-title">Iterators and generators</span>
+          <span class="note-body">for calls iter() and next(). yield, lazy pipelines, itertools, send().</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Lesson 12</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-2deg" href="13-with-match-and-else/">
+          <span class="note-num">Lesson 13</span>
+          <span class="note-title">With, match, else</span>
+          <span class="note-body">Context managers, @contextmanager, structural pattern matching, for-else, try-else.</span>
+          <span class="note-tags">4 diagrams</span>
+          <span class="note-cta">Read Lesson 13</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <section class="wrap wall" id="concurrency" aria-labelledby="concurrency-title">
+    <div class="wall-head">
+      <h2 id="concurrency-title">Concurrency and metaprogramming</h2>
+      <p>Threads, processes, async, descriptors, and code that writes classes.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--blue" style="--r:1.5deg" href="14-threads-and-processes/">
+          <span class="note-num">Lesson 14</span>
+          <span class="note-title">Threads and processes</span>
+          <span class="note-body">Concurrency vs parallelism, the GIL, measured speed-ups, executors, races and locks.</span>
+          <span class="note-tags">6 diagrams</span>
+          <span class="note-cta">Read Lesson 14</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1deg" href="15-async-and-await/">
+          <span class="note-num">Lesson 15</span>
+          <span class="note-title">Async and await</span>
+          <span class="note-body">One thread, many tasks. The event loop, gather, blocking calls, TaskGroup, timeouts.</span>
+          <span class="note-tags">6 diagrams</span>
+          <span class="note-cta">Read Lesson 15</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:2deg" href="16-descriptors/">
+          <span class="note-num">Lesson 16</span>
+          <span class="note-title">Descriptors</span>
+          <span class="note-body">Attribute lookup order, validated fields, property, bound methods, __getattr__.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Lesson 16</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1.5deg" href="17-class-metaprogramming/">
+          <span class="note-num">Lesson 17</span>
+          <span class="note-title">Class metaprogramming</span>
+          <span class="note-body">type builds classes. Class decorators, __init_subclass__ registries, metaclass hooks.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Lesson 17</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <section class="wrap wall" id="capstone" aria-labelledby="capstone-title">
+    <div class="wall-head">
+      <h2 id="capstone-title">Capstone</h2>
+      <p>Everything together: a small data-processing framework that others can extend.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--blue" style="--r:1deg" href="18-capstone-minipipe/">
+          <span class="note-num">Lesson 18</span>
+          <span class="note-title">Capstone: minipipe</span>
+          <span class="note-body">One small framework: descriptor settings, self-registering steps, lazy pipelines, plug-ins.</span>
+          <span class="note-tags">8 diagrams</span>
+          <span class="note-cta">Read Lesson 18</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <footer class="wrap foot" id="about">
+    <div>
+      <h2>About the series</h2>
+      <p>I'm Morteza Kiadi. I build and explain the infrastructure behind AI, and I learn by drawing. This series is for people who already write Python and want to know what happens underneath: how objects, functions, classes and concurrency really work, one small step per page. Every new word is explained the first time it shows up, every idea gets a picture, and every piece of code was run to make the page.</p>
+    </div>
+    <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+      <span class="note-title">More of my work</span>
+      <span class="note-body">AI research notes, distributed systems, Kubernetes deep dives and platform designs.</span>
+      <span class="note-cta">Visit my page</span>
+    </a>
+  </footer>
+  <p class="wrap fine">Morteza Kiadi, 2026. The source for this site lives in the <a href="https://github.com/mortezakiadi/advanced-python">advanced-python repo</a>.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>with, match and else | Illustrated Advanced Python</title>
+<meta name="description" content="Cleanup that always runs, matching on the shape of data, and the else nobody expects. Lesson 13 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="with, match and else">
+<meta property="og:description" content="Cleanup that always runs, matching on the shape of data, and the else nobody expects.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/13-with-match-and-else/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/13-with-match-and-else.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 13 of 18</p>
+    <h1>with, match and else</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Cleanup that always runs, matching on the shape of data, and the else nobody expects.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><span aria-current="page">13. with, match, else</span></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Three statements that make control flow clearer. <code>with</code> guarantees cleanup through a <strong>context manager</strong>. <code>match</code> picks a branch by the <strong>shape</strong> of a value and pulls out its parts. And <code>else</code> on loops and <code>try</code> blocks runs only when nothing unusual happened.</p></div></section>
+<section class="wrap chapter" id="context-managers" aria-labelledby="context-managers-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="context-managers-h">Context managers</h2></div>
+  <figure class="fig"><div class="card"><img src="images/with.png" alt="A with statement calls __enter__, runs the body, and calls __exit__ whether the body finished or raised." width="2400" height="940" loading="lazy" decoding="async"></div><figcaption><p>Resources like files, locks and connections need to be released even when something goes wrong. The <code>with</code> statement guarantees it, using two special methods. An object that has them is a <strong>context manager</strong>.</p><pre class="code"><code>import time
+
+class Timer:
+    def __enter__(self):
+        self.start = time.perf_counter()
+        return self                         # bound to the name after &quot;as&quot;
+    def __exit__(self, exc_type, exc, tb):
+        self.ms = (time.perf_counter() - self.start) * 1000
+        print(f&quot;took {self.ms:.0f} ms, error: {exc_type.__name__ if exc_type else None}&quot;)
+
+with Timer():
+    time.sleep(0.02)
+
+try:
+    with Timer():
+        1 / 0
+except ZeroDivisionError:
+    print(&quot;the error still reached us, after cleanup&quot;)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>took 21 ms, error: None
+took 0 ms, error: ZeroDivisionError
+the error still reached us, after cleanup</code></pre></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/contextmanager.png" alt="A cd generator decorated with @contextmanager; the lines before yield act as __enter__ and the finally block as __exit__." width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Writing a class with two methods is often more than you need. <code>contextlib.contextmanager</code> turns a generator from Lesson 12 into a context manager.</p><pre class="code"><code>import os
+from contextlib import contextmanager, suppress
+
+@contextmanager
+def cd(path):
+    old = os.getcwd()
+    os.chdir(path)
+    try:
+        yield path
+    finally:
+        os.chdir(old)
+
+start = os.getcwd()
+with cd(&quot;/&quot;):
+    print(os.getcwd())
+print(os.getcwd() == start)
+
+with suppress(FileNotFoundError):     # a ready-made one: ignore this error
+    os.remove(&quot;no-such-file.txt&quot;)
+print(&quot;carried on&quot;)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>/
+True
+carried on</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="pattern-matching" aria-labelledby="pattern-matching-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="pattern-matching-h">Pattern matching</h2></div>
+  <figure class="fig"><div class="card"><img src="images/match.png" alt="A subject value tested against six case patterns in order: a literal list, a capture, a guard, a mapping, a class pattern and the wildcard." width="2400" height="1280" loading="lazy" decoding="async"></div><figcaption><p><code>match</code> (Python 3.10+) is not a switch on one value. It checks the <strong>shape</strong> of a value, a list of a certain length, a dict with certain keys, an object of a certain class, and pulls out the parts you name.</p><pre class="code"><code>from dataclasses import dataclass
+
+@dataclass
+class Point:
+    x: int
+    y: int
+
+def handle(command):
+    match command:
+        case [&quot;quit&quot;]:
+            return &quot;bye&quot;
+        case [&quot;go&quot;, direction]:
+            return f&quot;going {direction}&quot;
+        case [&quot;drop&quot;, *items] if items:
+            return f&quot;dropping {&#x27;, &#x27;.join(items)}&quot;
+        case {&quot;action&quot;: &quot;say&quot;, &quot;text&quot;: str(t)}:
+            return f&quot;saying {t!r}&quot;
+        case Point(x=0, y=0):
+            return &quot;at the origin&quot;
+        case Point(x=x, y=y):
+            return f&quot;at {x},{y}&quot;
+        case _:
+            return &quot;unknown&quot;
+
+for c in [[&quot;quit&quot;], [&quot;go&quot;, &quot;north&quot;], [&quot;drop&quot;], [&quot;drop&quot;, &quot;key&quot;, &quot;map&quot;],
+          {&quot;action&quot;: &quot;say&quot;, &quot;text&quot;: &quot;hi&quot;, &quot;extra&quot;: 1}, Point(0, 0), Point(2, 5), 42]:
+    print(f&quot;{c!r:38} -&gt; {handle(c)}&quot;)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[&#x27;quit&#x27;]                               -&gt; bye
+[&#x27;go&#x27;, &#x27;north&#x27;]                        -&gt; going north
+[&#x27;drop&#x27;]                               -&gt; unknown
+[&#x27;drop&#x27;, &#x27;key&#x27;, &#x27;map&#x27;]                 -&gt; dropping key, map
+{&#x27;action&#x27;: &#x27;say&#x27;, &#x27;text&#x27;: &#x27;hi&#x27;, &#x27;extra&#x27;: 1} -&gt; saying &#x27;hi&#x27;
+Point(x=0, y=0)                        -&gt; at the origin
+Point(x=2, y=5)                        -&gt; at 2,5
+42                                     -&gt; unknown</code></pre><p>Note <code>[&#x27;drop&#x27;]</code> falls through to <code>unknown</code>: the guard <code>if items</code> rejected it. A mapping pattern ignores extra keys, so the dict with <code>extra</code> still matched.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="the-other-else" aria-labelledby="the-other-else-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="the-other-else-h">The other else</h2></div>
+  <figure class="fig"><div class="card"><img src="images/else.png" alt="Four rows: for-else and while-else run without break, try-else runs without an exception, try-finally always runs." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p><code>else</code> on a loop confuses many people. Read it as &quot;no break&quot;: it runs only when the loop ended normally.</p><pre class="code"><code>def find(items, target):
+    for i, x in enumerate(items):
+        if x == target:
+            print(f&quot;found at {i}&quot;)
+            break
+    else:
+        print(&quot;not found&quot;)
+
+find([3, 7, 9], 7)
+find([3, 7, 9], 4)
+
+def parse(text):
+    try:
+        n = int(text)
+    except ValueError:
+        print(f&quot;{text!r} is not a number&quot;)
+    else:
+        print(f&quot;parsed {n}&quot;)          # only the risky line sits inside try
+    finally:
+        print(&quot;  checked&quot;, repr(text))
+
+parse(&quot;42&quot;)
+parse(&quot;forty-two&quot;)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>found at 1
+not found
+parsed 42
+  checked &#x27;42&#x27;
+&#x27;forty-two&#x27; is not a number
+  checked &#x27;forty-two&#x27;</code></pre><p><code>try ... else</code> keeps only the line that can fail inside <code>try</code>. That way an unrelated error later in the code is not caught by mistake.</p></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>context manager</dt><dd>An object with <code>__enter__</code> and <code>__exit__</code>, used by <code>with</code> to guarantee setup and cleanup.</dd><dt>@contextmanager</dt><dd>Turns a generator into a context manager: before <code>yield</code> is enter, after is exit.</dd><dt>match statement</dt><dd>Compares a value against patterns in order and runs the first case that fits.</dd><dt>pattern</dt><dd>A shape to match: a literal, a sequence, a mapping, a class, or a capture name.</dd><dt>capture</dt><dd>A name in a pattern that is bound to the matching part of the value.</dd><dt>guard</dt><dd>An <code>if</code> after a case pattern that must also be true.</dd><dt>for-else</dt><dd>An <code>else</code> block that runs only if the loop did not <code>break</code>.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li><code>with</code> calls <code>__enter__</code>, runs the body, and always calls <code>__exit__</code>.</li><li><code>@contextmanager</code> builds a context manager from a generator with <code>try/finally</code> around <code>yield</code>.</li><li><code>match</code> checks the shape of a value and captures parts. Cases are tried top to bottom.</li><li>Loop <code>else</code> means &quot;no break&quot;. <code>try ... else</code> runs when nothing was raised.</li><li>Keep <code>try</code> blocks to the one line that can fail; put the rest in <code>else</code>.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../12-iterators-and-generators/"><span class="note-num">&larr; Lesson 12</span><span class="note-title">Iterators and generators</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../14-threads-and-processes/"><span class="note-num">Lesson 14 &rarr;</span><span class="note-title">Threads and processes</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

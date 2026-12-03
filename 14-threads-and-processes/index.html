@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threads, processes and the GIL | Illustrated Advanced Python</title>
+<meta name="description" content="When threads make Python faster, when they don&#x27;t, and what to use instead. Lesson 14 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="Threads, processes and the GIL">
+<meta property="og:description" content="When threads make Python faster, when they don&#x27;t, and what to use instead.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/14-threads-and-processes/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/14-threads-and-processes.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 14 of 18</p>
+    <h1>Threads, processes and the GIL</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">When threads make Python faster, when they don&#x27;t, and what to use instead.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><span aria-current="page">14. threads and processes</span></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Python can run work <strong>concurrently</strong> with threads, or in <strong>parallel</strong> with processes. In standard Python only one thread runs Python code at a time, because of the <strong>GIL</strong>. So threads speed up programs that wait, and processes speed up programs that compute.</p></div></section>
+<section class="wrap chapter" id="concurrency-parallelism-and-the-gil" aria-labelledby="concurrency-parallelism-and-the-gil-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="concurrency-parallelism-and-the-gil-h">Concurrency, parallelism and the GIL</h2></div>
+  <figure class="fig"><div class="card"><img src="images/models.png" alt="Timelines: three jobs run one by one take longest; run concurrently they overlap their waiting; run in parallel on three cores they overlap everything." width="2400" height="1060" loading="lazy" decoding="async"></div><figcaption><p>Two words that are often mixed up. <strong>Concurrency</strong> means dealing with many things at once, switching between them. <strong>Parallelism</strong> means doing many things at the same instant, which needs several CPU cores.</p><ul><li>Most programs spend their time <em>waiting</em>: for a disk, a database, a web API. For those, concurrency is enough. Nothing has to run at the same instant; you just stop waiting in a line.</li><li>Programs that spend their time <em>computing</em> only get faster with real parallelism.</li></ul><p>Python offers three tools: <strong>threads</strong> and <strong>asyncio</strong> for concurrency, and <strong>processes</strong> for parallelism. The next picture shows why threads are not parallel in standard Python.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/gil.png" alt="A timeline of three threads taking turns holding the GIL, each releasing it while it waits on I/O." width="2400" height="948" loading="lazy" decoding="async"></div><figcaption><p>Standard Python (CPython) has a <strong>global interpreter lock</strong>, the GIL. A thread must hold it to run Python code, and only one thread can hold it at a time.</p><ul><li>Blocking I/O calls such as reading a socket, <code>time.sleep</code> or a database query <em>release</em> the GIL while they wait. So threads are great for I/O.</li><li>Pure Python computation keeps the GIL, so several threads doing math take as long as one thread doing it all.</li><li>C libraries like NumPy and many compression routines release the GIL during heavy work, so threads can help there too.</li></ul><p>Python 3.13 added an experimental &quot;free-threaded&quot; build without the GIL, and Python 3.14 made it an officially supported but optional build (<a href="https://peps.python.org/pep-0779/">PEP 779</a>). The regular <code>python</code> you install still has the GIL, which is what this lesson describes.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="executors" aria-labelledby="executors-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="executors-h">Executors</h2></div>
+  <figure class="fig"><div class="card"><img src="images/speed.png" alt="Measured bar chart: I/O jobs get faster with threads; CPU jobs do not get faster with threads but do with processes." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>The program below runs four I/O jobs and four CPU jobs in three ways. The bars in the picture come from its real output while building this page.</p><p class="out-label">Run as its own program</p><pre class="code"><code>import time
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+
+def cpu_task(n):                    # pure Python arithmetic: needs the GIL the whole time
+    return sum(i * i for i in range(n))
+
+def io_task(seconds):               # waiting, like a network call: releases the GIL
+    time.sleep(seconds)
+    return seconds
+
+def timed(label, fn):
+    start = time.perf_counter()
+    fn()
+    print(f&quot;{label:24} {time.perf_counter() - start:5.2f} s&quot;)
+
+def with_pool(pool_cls, fn, items):
+    with pool_cls(max_workers=4) as pool:
+        return list(pool.map(fn, items))
+
+if __name__ == &quot;__main__&quot;:          # required: process workers re-import this file
+    jobs = [10_000_000] * 4
+    waits = [0.25] * 4
+    timed(&quot;I/O, one by one&quot;, lambda: [io_task(w) for w in waits])
+    timed(&quot;I/O, 4 threads&quot;, lambda: with_pool(ThreadPoolExecutor, io_task, waits))
+    timed(&quot;CPU, one by one&quot;, lambda: [cpu_task(n) for n in jobs])
+    timed(&quot;CPU, 4 threads&quot;, lambda: with_pool(ThreadPoolExecutor, cpu_task, jobs))
+    timed(&quot;CPU, 4 processes&quot;, lambda: with_pool(ProcessPoolExecutor, cpu_task, jobs))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>I/O, one by one           1.01 s
+I/O, 4 threads            0.25 s
+CPU, one by one           2.21 s
+CPU, 4 threads            2.14 s
+CPU, 4 processes          1.02 s</code></pre><p>Two details matter for processes. The work function must live at the top level of a file, because each worker process imports it. And the start-up code must sit under <code>if __name__ == &quot;__main__&quot;:</code>, or every worker would start the whole program again.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/futures.png" alt="Jobs go into an executor pool of workers, which returns one Future per job; .result() gives each answer." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p><code>concurrent.futures</code> hides the details of starting and joining threads or processes. You submit work and get a <strong>Future</strong>: a placeholder for a result that will arrive later.</p><pre class="code"><code>import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+def fetch(name, seconds):
+    time.sleep(seconds)                 # stands in for a slow network call
+    return f&quot;{name} after {seconds}s&quot;
+
+with ThreadPoolExecutor(max_workers=3) as pool:
+    futures = [pool.submit(fetch, n, s) for n, s in [(&quot;a&quot;, 0.3), (&quot;b&quot;, 0.1), (&quot;c&quot;, 0.2)]]
+    for f in as_completed(futures):     # in the order they finish
+        print(f.result())
+    print(list(pool.map(lambda x: x * 2, [1, 2, 3])))   # map keeps the input order</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>b after 0.1s
+c after 0.2s
+a after 0.3s
+[2, 4, 6]</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="shared-data-and-choosing" aria-labelledby="shared-data-and-choosing-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="shared-data-and-choosing-h">Shared data and choosing</h2></div>
+  <figure class="fig"><div class="card"><img src="images/race.png" alt="Two threads each read the counter as 5, add 1 and write 6, so one of the two increments is lost." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Threads share memory. That is what makes them handy, and also what makes them dangerous. When two threads change the same data, the result can depend on exact timing: a <strong>race condition</strong>.</p><pre class="code"><code>import threading
+import time
+
+count = 0
+def unsafe_add():
+    global count
+    for _ in range(50):
+        value = count          # read
+        time.sleep(0.001)      # a tiny pause: another thread runs here
+        count = value + 1      # write
+
+threads = [threading.Thread(target=unsafe_add) for _ in range(4)]
+for t in threads: t.start()
+for t in threads: t.join()
+print(&quot;without a lock:&quot;, count, &quot;(should be 200)&quot;)
+
+count = 0
+lock = threading.Lock()
+def safe_add():
+    global count
+    for _ in range(50):
+        with lock:             # only one thread at a time inside this block
+            value = count
+            time.sleep(0.001)
+            count = value + 1
+
+threads = [threading.Thread(target=safe_add) for _ in range(4)]
+for t in threads: t.start()
+for t in threads: t.join()
+print(&quot;with a lock:   &quot;, count)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>without a lock: 50 (should be 200)
+with a lock:    200</code></pre><p>The GIL does not prevent this. It protects Python&#x27;s own internals, not your multi-step logic. A <code>Lock</code> used in a <code>with</code> block (Lesson 13) makes the three steps happen together. The exact wrong number changes from run to run.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/choose.png" alt="A table matching workloads to threads, asyncio or processes." width="2400" height="980" loading="lazy" decoding="async"></div><figcaption><p>Processes have real costs: start-up time, more memory, and every argument and result must be copied between processes with <code>pickle</code>. Use them when the CPU is truly the bottleneck.</p></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>concurrency</dt><dd>Handling several tasks at once by switching between them.</dd><dt>parallelism</dt><dd>Running several tasks at the same instant on different CPU cores.</dd><dt>thread</dt><dd>A separate line of execution inside one process, sharing its memory.</dd><dt>process</dt><dd>A separate running program with its own memory and its own interpreter.</dd><dt>GIL</dt><dd>The global interpreter lock: only one thread runs Python code at a time in standard CPython.</dd><dt>I/O-bound</dt><dd>Spending most of the time waiting for input or output, like network calls.</dd><dt>CPU-bound</dt><dd>Spending most of the time computing.</dd><dt>executor</dt><dd>A pool of worker threads or processes from <code>concurrent.futures</code>.</dd><dt>Future</dt><dd>A placeholder for a result that will be ready later.</dd><dt>race condition</dt><dd>A bug where the result depends on the timing of threads. Fixed with a <code>Lock</code>.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Concurrency overlaps waiting. Parallelism overlaps computing too.</li><li>The GIL lets one thread run Python code at a time, but it is released during I/O.</li><li>Threads speed up I/O-bound work. Processes speed up CPU-bound pure Python.</li><li><code>ThreadPoolExecutor</code> and <code>ProcessPoolExecutor</code> share one API built on Futures.</li><li>Shared data needs a <code>Lock</code>. The GIL does not protect your own multi-step updates.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../13-with-match-and-else/"><span class="note-num">&larr; Lesson 13</span><span class="note-title">With, match, else</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../15-async-and-await/"><span class="note-num">Lesson 15 &rarr;</span><span class="note-title">Async and await</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Names, references and mutability | Illustrated Advanced Python</title>
+<meta name="description" content="Why changing b also changed a, and four other surprises with the same cause. Lesson 5 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="Names, references and mutability">
+<meta property="og:description" content="Why changing b also changed a, and four other surprises with the same cause.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/05-names-and-mutability/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/05-names-and-mutability.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 5 of 18</p>
+    <h1>Names, references and mutability</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Why changing b also changed a, and four other surprises with the same cause.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><span aria-current="page">5. names and mutability</span></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>In Python a variable is a <strong>label on an object</strong>, not a box holding a copy. Assignment, function calls and default arguments all add labels to existing objects. Once you picture the labels, aliasing, shallow copies and the mutable-default bug all have one explanation.</p></div></section>
+<section class="wrap chapter" id="names-and-objects" aria-labelledby="names-and-objects-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="names-and-objects-h">Names and objects</h2></div>
+  <figure class="fig"><div class="card"><img src="images/labels.png" alt="Two name tags, a and b, both with arrows to one list object holding 1, 2, 3, 4." width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>Many people picture a variable as a box that holds a value. In Python it is closer to a sticky label that you put on an object.</p><ul><li><strong>1.</strong> <code>a = [1, 2, 3]</code> builds a list and puts the label <code>a</code> on it.</li><li><strong>2.</strong> <code>b = a</code> does not copy anything. It puts a second label on the <em>same</em> list. After <code>b.append(4)</code>, printing <code>a</code> shows the 4 too.</li></ul><pre class="code"><code>a = [1, 2, 3]
+b = a
+b.append(4)
+print(a, b, a is b)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[1, 2, 3, 4] [1, 2, 3, 4] True</code></pre><p>This is called <strong>aliasing</strong>: two names for one object. It is fine and useful, as long as you know it is happening.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/is.png" alt="Two separate list objects with the same contents: x == y is True but x is y is False." width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Every object has an identity, a number you can see with <code>id()</code>, that never changes while it lives. <code>is</code> compares identities. <code>==</code> calls <code>__eq__</code> and compares values.</p><pre class="code"><code>x = [1, 2]
+y = [1, 2]
+print(x == y, x is y, id(x) == id(y))
+value = None
+print(value is None)          # the right way to test for None</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>True False False
+True</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="copies-and-defaults" aria-labelledby="copies-and-defaults-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="copies-and-defaults-h">Copies and defaults</h2></div>
+  <figure class="fig"><div class="card"><img src="images/shallow.png" alt="A list of two lists and its shallow copy: two different outer lists whose slots point at the same two inner lists." width="2400" height="1240" loading="lazy" decoding="async"></div><figcaption><p>Copying a list of lists has a surprise. The copy is a new outer list, but its slots point at the very same inner lists.</p><pre class="code"><code>import copy
+
+team = [[&quot;ana&quot;, &quot;bo&quot;], [&quot;cy&quot;]]
+copy1 = team.copy()            # shallow
+deep = copy.deepcopy(team)     # copies all the way down
+copy1[1].append(&quot;di&quot;)
+print(team)
+print(copy1 is team, copy1[1] is team[1])
+print(deep)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[[&#x27;ana&#x27;, &#x27;bo&#x27;], [&#x27;cy&#x27;, &#x27;di&#x27;]]
+False True
+[[&#x27;ana&#x27;, &#x27;bo&#x27;], [&#x27;cy&#x27;]]</code></pre><p>Adding <code>&#x27;di&#x27;</code> through <code>copy1</code> shows up in <code>team</code>, because they share the inner list. The deep copy is untouched.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/default.png" alt="A function with bag=[] as a default: the same list collects items across calls. The fix uses None and makes a new list inside." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>This is one of the most common Python bugs. A default value is evaluated once, when the <code>def</code> statement runs. If it is a list, every call that uses the default shares that one list.</p><pre class="code"><code>def add(item, bag=[]):
+    bag.append(item)
+    return bag
+
+print(add(&quot;pen&quot;), add(&quot;cup&quot;))
+print(add.__defaults__)        # the shared list lives on the function
+
+def add_fixed(item, bag=None):
+    if bag is None:
+        bag = []
+    bag.append(item)
+    return bag
+
+print(add_fixed(&quot;pen&quot;), add_fixed(&quot;cup&quot;))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[&#x27;pen&#x27;, &#x27;cup&#x27;] [&#x27;pen&#x27;, &#x27;cup&#x27;]
+([&#x27;pen&#x27;, &#x27;cup&#x27;],)
+[&#x27;pen&#x27;] [&#x27;cup&#x27;]</code></pre><p>The rule: never use a mutable object (list, dict, set) as a default. Use <code>None</code> and create the object inside.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="functions-and-lifetime" aria-labelledby="functions-and-lifetime-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="functions-and-lifetime-h">Functions and lifetime</h2></div>
+  <figure class="fig"><div class="card"><img src="images/sharing.png" alt="The caller&#x27;s name nums and the parameter xs both point at one list; append changes it, rebinding xs does not." width="2400" height="920" loading="lazy" decoding="async"></div><figcaption><p>Python does not copy arguments, and it does not hand the function your variable either. The parameter becomes one more label on the same object.</p><pre class="code"><code>def grow(xs):
+    xs.append(9)
+
+def replace(xs):
+    xs = [9]
+
+nums = [1, 2, 3]
+grow(nums)
+replace(nums)
+print(nums)
+
+t = (1, [2, 3])     # a tuple can&#x27;t change, but the list inside it can
+t[1].append(4)
+print(t)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[1, 2, 3, 9]
+(1, [2, 3, 4])</code></pre><p>The tuple example shows that &quot;immutable&quot; is shallow too. The tuple always holds the same two objects, but one of them is a list, and the list can change.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/refcount.png" alt="Four steps: an object with three references, del removes one, the count reaches zero, and the object is freed." width="2400" height="860" loading="lazy" decoding="async"></div><figcaption><p><code>del x</code> does not delete an object. It deletes the name <code>x</code>. The object goes away when nothing refers to it any more.</p><pre class="code"><code>import weakref
+
+class Thing:
+    pass
+
+a = Thing()
+b = a
+weakref.finalize(a, print, &quot;Thing freed&quot;)    # print when the object really goes
+del a
+print(&quot;deleted a, b still points at it&quot;)
+del b
+print(&quot;done&quot;)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>deleted a, b still points at it
+Thing freed
+done</code></pre><p><code>weakref</code> lets you watch an object without keeping it alive. The message appears only after the last strong reference, <code>b</code>, is gone.</p></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>reference</dt><dd>An arrow from a name, or a slot in a container, to an object.</dd><dt>aliasing</dt><dd>Having two or more names for the same object.</dd><dt>identity</dt><dd>What makes an object itself, shown by <code>id()</code>. <code>is</code> compares identities.</dd><dt>shallow copy</dt><dd>A new outer container whose slots point at the same inner objects.</dd><dt>deep copy</dt><dd>A copy that also copies every object inside, all the way down.</dd><dt>mutable default</dt><dd>A list, dict or set used as a default argument; it is shared across calls.</dd><dt>call by sharing</dt><dd>How Python passes arguments: the parameter is a new name for the caller&#x27;s object.</dd><dt>reference count</dt><dd>The number of references to an object. At zero, CPython frees it.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>A variable is a label on an object. <code>b = a</code> adds a label; it never copies.</li><li><code>==</code> compares values with <code>__eq__</code>; <code>is</code> compares identity. Use <code>is</code> for <code>None</code>.</li><li><code>copy()</code> is shallow and shares inner objects. Use <code>copy.deepcopy</code> when that matters.</li><li>Never use a list, dict or set as a default argument. Use <code>None</code> and build it inside.</li><li>Functions share the caller&#x27;s objects: mutating is visible, rebinding is not. <code>del</code> removes a name, not an object.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../04-data-classes-and-enums/"><span class="note-num">&larr; Lesson 4</span><span class="note-title">Data classes and enums</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../06-functions-are-objects/"><span class="note-num">Lesson 6 &rarr;</span><span class="note-title">Functions are objects</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

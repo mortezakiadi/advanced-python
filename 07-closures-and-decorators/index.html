@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Closures and decorators | Illustrated Advanced Python</title>
+<meta name="description" content="What really happens when you put @something above a def. Lesson 7 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="Closures and decorators">
+<meta property="og:description" content="What really happens when you put @something above a def.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/07-closures-and-decorators/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/07-closures-and-decorators.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 7 of 18</p>
+    <h1>Closures and decorators</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">What really happens when you put @something above a def.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><span aria-current="page">7. closures and decorators</span></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>A <strong>closure</strong> is a function that remembers variables from the function it was made in. A <strong>decorator</strong> is a function that takes your function and hands back a replacement, usually a closure that calls the original. <code>@timed</code> above <code>def f</code> is just <code>f = timed(f)</code>.</p></div></section>
+<section class="wrap chapter" id="scopes-and-closures" aria-labelledby="scopes-and-closures-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="scopes-and-closures-h">Scopes and closures</h2></div>
+  <figure class="fig"><div class="card"><img src="images/legb.png" alt="Four nested scopes: built-in around global around enclosing around local, with an arrow showing lookup goes outward." width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>To understand closures you first need to know how Python finds a name. It checks four places, from the inside out.</p><ul><li><strong>Local</strong>: names assigned inside the function that is running now.</li><li><strong>Enclosing</strong>: names in any outer function this one was defined inside.</li><li><strong>Global</strong>: names at the top level of the module. <strong>Built-in</strong>: names Python always has, like <code>len</code>.</li></ul><pre class="code"><code>rate = 0.2                      # global
+
+def outer():
+    label = &quot;VAT&quot;               # enclosing, for inner
+    def inner(price):
+        return f&quot;{label}: {price * rate:.2f} ({len(label)} letters)&quot;   # local, E, G, B
+    return inner
+
+print(outer()(50))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>VAT: 10.00 (3 letters)</code></pre><p>The rule is decided when Python compiles the function, not when it runs. If a function <em>assigns</em> to a name anywhere in its body, that name is local everywhere in the body.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/closure.png" alt="make_counter returns step; step&#x27;s __closure__ holds a cell with count = 3 that outlives the outer call." width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>A <strong>closure</strong> is a function plus the outer variables it uses. Python keeps those variables in small boxes called <em>cells</em> attached to the function.</p><ul><li><strong>1.</strong> <code>count</code> belongs to <code>make_counter</code>. Normally it would vanish when <code>make_counter</code> returns.</li><li><strong>2.</strong> <code>nonlocal count</code> tells Python that <code>step</code> changes the <em>enclosing</em> <code>count</code>, not a new local one. Without it, <code>count += 1</code> would raise <code>UnboundLocalError</code>.</li><li>Each call to <code>make_counter()</code> makes a fresh cell, so two counters never share a count.</li></ul><pre class="code"><code>def make_counter():
+    count = 0
+    def step():
+        nonlocal count
+        count += 1
+        return count
+    return step
+
+tick = make_counter()
+tock = make_counter()
+print(tick(), tick(), tick(), tock())
+print(tick.__code__.co_freevars, tick.__closure__[0].cell_contents)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>1 2 3 1
+(&#x27;count&#x27;,) 3</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="decorators" aria-labelledby="decorators-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="decorators-h">Decorators</h2></div>
+  <figure class="fig"><div class="card"><img src="images/decorator.png" alt="The @timed syntax next to its meaning: slow_add = timed(slow_add). The name now points at a wrapper that calls the original." width="2400" height="1240" loading="lazy" decoding="async"></div><figcaption><p>A <strong>decorator</strong> is a function that takes a function and returns a replacement. The <code>@</code> line is shorthand for one assignment.</p><ul><li>The decorator runs <strong>once</strong>, when the <code>def</code> is executed, usually when the module is imported.</li><li>It returns a new function, often called <code>wrapper</code>. The name <code>slow_add</code> now points at the wrapper.</li><li>The wrapper is a closure: it remembers the original function and calls it, doing extra work before and after.</li></ul><pre class="code"><code>import functools
+import time
+
+def timed(fn):
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = fn(*args, **kwargs)
+        ms = (time.perf_counter() - start) * 1000
+        print(f&quot;{fn.__name__} took {ms:.0f} ms&quot;)
+        return result
+    return wrapper
+
+@timed
+def slow_add(a, b):
+    time.sleep(0.05)
+    return a + b
+
+print(slow_add(2, 3))
+print(slow_add.__name__, slow_add.__wrapped__)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>slow_add took 50 ms
+5
+slow_add &lt;function slow_add at 0x106a691c0&gt;</code></pre><p><code>*args, **kwargs</code> lets the wrapper accept any arguments and pass them straight through, so one decorator fits any function.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/wraps.png" alt="Two cards: without functools.wraps the wrapper shows its own name; with it, the original name and docstring are kept." width="2400" height="800" loading="lazy" decoding="async"></div><figcaption><p>Because the name now points at the wrapper, anything that inspects the function sees the wrapper. One line fixes that.</p><pre class="code"><code>def plain(fn):
+    def wrapper(*args):
+        return fn(*args)
+    return wrapper
+
+@plain
+def area(r):
+    &quot;&quot;&quot;Area of a circle.&quot;&quot;&quot;
+    return 3.14159 * r * r
+
+print(area.__name__, area.__doc__)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>wrapper None</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="more-decorator-shapes" aria-labelledby="more-decorator-shapes-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="more-decorator-shapes-h">More decorator shapes</h2></div>
+  <figure class="fig"><div class="card"><img src="images/factory.png" alt="Three boxes: retry(times=3) returns decorator, decorator(fn) returns wrapper, wrapper runs on every call." width="2400" height="860" loading="lazy" decoding="async"></div><figcaption><p><code>@timed</code> takes no settings. When you need some, like how many times to retry, you add one more outer function that takes the settings and returns a decorator.</p><pre class="code"><code>import functools
+
+def retry(times):
+    def decorator(fn):
+        @functools.wraps(fn)
+        def wrapper(*args, **kwargs):
+            for attempt in range(1, times + 1):
+                try:
+                    return fn(*args, **kwargs)
+                except ConnectionError as e:
+                    print(f&quot;attempt {attempt} failed: {e}&quot;)
+            raise ConnectionError(f&quot;gave up after {times} tries&quot;)
+        return wrapper
+    return decorator
+
+calls = iter([False, False, True])
+
+@retry(times=3)
+def fetch():
+    if not next(calls):
+        raise ConnectionError(&quot;timeout&quot;)
+    return &quot;data&quot;
+
+print(fetch())</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>attempt 1 failed: timeout
+attempt 2 failed: timeout
+data</code></pre></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/register.png" alt="Two functions decorated with @step add themselves to a STEPS dict when the module is imported." width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>A decorator does not have to wrap anything. It can just note the function down somewhere and hand it back. This is how many frameworks find your code: web routes, CLI commands, test fixtures, plug-ins.</p><pre class="code"><code>STEPS = {}
+
+def step(name):
+    def register(fn):
+        STEPS[name] = fn
+        return fn                 # unchanged
+    return register
+
+@step(&quot;clean&quot;)
+def clean(rows):
+    return [r.strip().lower() for r in rows]
+
+@step(&quot;dedupe&quot;)
+def dedupe(rows):
+    return list(dict.fromkeys(rows))
+
+rows = [&quot;  Apple&quot;, &quot;apple &quot;, &quot;Fig&quot;]
+for name in [&quot;clean&quot;, &quot;dedupe&quot;]:
+    rows = STEPS[name](rows)
+print(sorted(STEPS), rows)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[&#x27;clean&#x27;, &#x27;dedupe&#x27;] [&#x27;apple&#x27;, &#x27;fig&#x27;]</code></pre></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/cache.png" alt="Bar chart: computing fib(30) takes 2,692,537 calls without a cache and 31 calls with functools.cache." width="2400" height="940" loading="lazy" decoding="async"></div><figcaption><p>Some decorators in the standard library are worth knowing by heart. <code>functools.cache</code> (and <code>lru_cache</code>, which has a size limit) stores each result keyed by its arguments.</p><pre class="code"><code>from functools import cache
+
+calls = 0
+def fib(n):
+    global calls
+    calls += 1
+    return n if n &lt; 2 else fib(n - 1) + fib(n - 2)
+fib(30)
+print(&quot;plain:&quot;, calls)
+
+calls = 0
+@cache
+def fib(n):
+    global calls
+    calls += 1
+    return n if n &lt; 2 else fib(n - 1) + fib(n - 2)
+print(fib(30), &quot;cached:&quot;, calls, fib.cache_info())</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>plain: 2692537
+832040 cached: 31 CacheInfo(hits=28, misses=31, maxsize=None, currsize=31)</code></pre><p>Only cache functions whose answer depends on nothing but their arguments, and whose arguments are hashable.</p></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>scope</dt><dd>The region of code where a name can be seen: local, enclosing, global or built-in.</dd><dt>LEGB</dt><dd>The order Python searches scopes: Local, Enclosing, Global, Built-in.</dd><dt>closure</dt><dd>A function together with the outer variables it uses, kept alive in cells.</dd><dt>nonlocal</dt><dd>Says a name belongs to the enclosing function, so the inner function can reassign it.</dd><dt>decorator</dt><dd>A function that takes a function and returns a replacement. <code>@d</code> above <code>def f</code> means <code>f = d(f)</code>.</dd><dt>wrapper</dt><dd>The replacement function a decorator returns; it calls the original.</dd><dt>functools.wraps</dt><dd>Copies the original function&#x27;s name and docstring onto the wrapper.</dd><dt>registry</dt><dd>A dict or list that a decorator fills with functions so they can be found by name later.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Python looks up names Local, Enclosing, Global, then Built-in.</li><li>A closure keeps the outer variables it uses alive. Use <code>nonlocal</code> to reassign one.</li><li><code>@d</code> above <code>def f</code> means <code>f = d(f)</code>. It runs once, at import time.</li><li>Use <code>functools.wraps</code> on every wrapper. Add one more layer for decorators that take arguments.</li><li>Decorators can also register functions, and <code>functools.cache</code> remembers answers.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../06-functions-are-objects/"><span class="note-num">&larr; Lesson 6</span><span class="note-title">Functions are objects</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../08-type-hints/"><span class="note-num">Lesson 8 &rarr;</span><span class="note-title">Type hints</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

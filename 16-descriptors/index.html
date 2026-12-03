@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descriptors: how attributes really work | Illustrated Advanced Python</title>
+<meta name="description" content="The mechanism behind property, methods, self, and validated fields. Lesson 16 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="Descriptors: how attributes really work">
+<meta property="og:description" content="The mechanism behind property, methods, self, and validated fields.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/16-descriptors/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/16-descriptors.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 16 of 18</p>
+    <h1>Descriptors: how attributes really work</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">The mechanism behind property, methods, self, and validated fields.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><span aria-current="page">16. descriptors</span></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>A <strong>descriptor</strong> is an object on a class that decides what reading or writing an attribute on an instance does. Properties, methods, <code>classmethod</code> and <code>staticmethod</code> are all descriptors. Writing your own lets one small class validate fields everywhere.</p></div></section>
+<section class="wrap chapter" id="how-attribute-lookup-works" aria-labelledby="how-attribute-lookup-works-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="how-attribute-lookup-works-h">How attribute lookup works</h2></div>
+  <figure class="fig"><div class="card"><img src="images/lookup.png" alt="Five checks for reading obj.attr: data descriptor on the class, instance dict, non-data descriptor or class attribute, __getattr__, then AttributeError." width="2400" height="1280" loading="lazy" decoding="async"></div><figcaption><p>Reading an attribute looks simple, but Python follows a fixed order. Knowing it explains properties, methods and many framework tricks.</p><ul><li>A <strong>descriptor</strong> is an object stored on a <em>class</em> that controls what happens when the attribute is read on an <em>instance</em>. It does this with <code>__get__</code>, and optionally <code>__set__</code>.</li><li><strong>1.</strong> A descriptor with <code>__set__</code> is a <em>data descriptor</em>. It wins even over the instance&#x27;s own <code>__dict__</code>, so it can guard every read and write.</li><li><strong>3.</strong> A descriptor with only <code>__get__</code> loses to the instance dict. Functions are this kind, as the last section shows.</li></ul></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/validated.png" alt="A Positive descriptor lives once on the Product class; each instance stores its own price in its __dict__, and assigning -3 is rejected by __set__." width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>A descriptor lets you write a validation rule once and reuse it for any number of fields and classes.</p><ul><li>The descriptor object is created once, in the class body, and shared by all instances.</li><li><code>__set_name__</code> is called when the class is created and tells the descriptor its own attribute name, here <code>&#x27;price&#x27;</code>.</li><li>Each instance keeps its own value in its own <code>__dict__</code>. The descriptor reads and writes it there.</li></ul><pre class="code"><code>class Positive:
+    def __set_name__(self, owner, name):
+        self.name = name
+
+    def __get__(self, obj, owner=None):
+        if obj is None:                    # read on the class itself: Product.price
+            return self
+        return obj.__dict__[self.name]
+
+    def __set__(self, obj, value):
+        if value &lt;= 0:
+            raise ValueError(f&quot;{self.name} must be positive, got {value}&quot;)
+        obj.__dict__[self.name] = value
+
+class Product:
+    price = Positive()
+    stock = Positive()
+
+    def __init__(self, name, price, stock):
+        self.name, self.price, self.stock = name, price, stock
+
+p1 = Product(&quot;pen&quot;, 9.5, 100)
+print(p1.price, vars(p1), type(Product.price).__name__)
+p1.price = -3                              # raises</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>9.5 {&#x27;name&#x27;: &#x27;pen&#x27;, &#x27;price&#x27;: 9.5, &#x27;stock&#x27;: 100} Positive
+Traceback (most recent call last):
+  ...
+ValueError: price must be positive, got -3</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="descriptors-you-already-use" aria-labelledby="descriptors-you-already-use-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="descriptors-you-already-use-h">Descriptors you already use</h2></div>
+  <figure class="fig"><div class="card"><img src="images/property.png" alt="Four rows mapping @property syntax to the property object and its __get__ and __set__ calls." width="2400" height="1036" loading="lazy" decoding="async"></div><figcaption><p>Lesson 9 used <code>@property</code> for read-only attributes. Underneath, <code>property</code> is just a descriptor class with <code>__get__</code> and <code>__set__</code>.</p><pre class="code"><code>class Square:
+    def __init__(self, side):
+        self.side = side
+
+    @property
+    def area(self):
+        return self.side ** 2
+
+    @area.setter
+    def area(self, value):
+        self.side = value ** 0.5
+
+sq = Square(3)
+print(type(Square.__dict__[&quot;area&quot;]).__name__, sq.area)
+sq.area = 16
+print(sq.side)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>property 9
+4.0</code></pre></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/methods.png" alt="Reading a function through an instance calls its __get__, producing a bound method that remembers self." width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Where does <code>self</code> come from? Functions are non-data descriptors. When you read one through an instance, its <code>__get__</code> returns a <strong>bound method</strong> with the instance already filled in.</p><pre class="code"><code>class Vector:
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+    def length(self):
+        return (self.x ** 2 + self.y ** 2) ** 0.5
+
+v = Vector(3, 4)
+f = Vector.__dict__[&quot;length&quot;]
+print(type(f).__name__, type(v.length).__name__)
+print(v.length(), f.__get__(v, Vector)(), Vector.length(v))
+print(v.length.__self__ is v)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>function method
+5.0 5.0 5.0
+True</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="dynamic-attributes" aria-labelledby="dynamic-attributes-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="dynamic-attributes-h">Dynamic attributes</h2></div>
+  <figure class="fig"><div class="card"><img src="images/getattr.png" alt="Two cards: __getattr__ runs only for missing attributes and is common; __getattribute__ runs for every read and is rarely needed." width="2400" height="840" loading="lazy" decoding="async"></div><figcaption><p>Sometimes the attributes are not known when you write the class, for example fields of a JSON document. <code>__getattr__</code> builds them on demand.</p><pre class="code"><code>class Record:
+    def __init__(self, data):
+        self._data = data
+
+    def __getattr__(self, name):
+        try:
+            value = self._data[name]
+        except KeyError:
+            raise AttributeError(name) from None
+        return Record(value) if isinstance(value, dict) else value
+
+event = Record({&quot;user&quot;: {&quot;name&quot;: &quot;ana&quot;, &quot;city&quot;: &quot;Oslo&quot;}, &quot;kind&quot;: &quot;login&quot;})
+print(event.kind, event.user.name, event.user.city)
+print(hasattr(event, &quot;missing&quot;))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>login ana Oslo
+False</code></pre><p>Raising <code>AttributeError</code>, not <code>KeyError</code>, matters: <code>hasattr</code>, <code>getattr</code> with a default, and copy all rely on it.</p></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>descriptor</dt><dd>An object on a class with <code>__get__</code> (and maybe <code>__set__</code>) that controls attribute access on instances.</dd><dt>data descriptor</dt><dd>A descriptor with <code>__set__</code> or <code>__delete__</code>; it takes priority over the instance <code>__dict__</code>.</dd><dt>non-data descriptor</dt><dd>A descriptor with only <code>__get__</code>, like a function; the instance <code>__dict__</code> wins over it.</dd><dt>__set_name__</dt><dd>Called when a class is created, telling a descriptor the name it was assigned to.</dd><dt>property</dt><dd>A built-in data descriptor built from getter and setter functions.</dd><dt>bound method</dt><dd>A function with its instance already attached as <code>self</code>.</dd><dt>__getattr__</dt><dd>Called only when normal attribute lookup fails.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Reading <code>obj.attr</code> checks data descriptors, then the instance dict, then other class attributes, then <code>__getattr__</code>.</li><li>A descriptor written once can validate a field on many classes.</li><li><code>@property</code> is a data descriptor; functions are non-data descriptors.</li><li><code>self</code> comes from a function&#x27;s <code>__get__</code>, which returns a bound method.</li><li>Use <code>__getattr__</code> for dynamic attributes, and raise <code>AttributeError</code> when one is missing.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../15-async-and-await/"><span class="note-num">&larr; Lesson 15</span><span class="note-title">Async and await</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../17-class-metaprogramming/"><span class="note-num">Lesson 17 &rarr;</span><span class="note-title">Class metaprogramming</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

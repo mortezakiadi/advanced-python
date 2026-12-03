@@ -1,0 +1,303 @@
+/* Shared look for the "My AI research" site.
+   Same board, notes and paper cards as mortezakiadi.github.io/aboutme. */
+:root {
+  --board: #F5F7F9;
+  --dot: #D2D9E2;
+  --ink: #1F2A4D;
+  --ink-soft: #4A5478;
+  --red: #C42E2E;
+  --yellow: #FFE873;
+  --blue: #A6DCF7;
+  --green: #BDEBA3;
+  --pink: #FFB3CF;
+  --orange: #FFC777;
+  --pad: clamp(1.1rem, 4vw, 3rem);
+  --hand: "Kalam", "Segoe Print", "Bradley Hand", cursive;
+  --sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background-color: var(--board);
+  background-image: radial-gradient(var(--dot) 1.1px, transparent 1.4px);
+  background-size: 26px 26px;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+}
+a { color: inherit; }
+a:focus-visible, .btn:focus-visible { outline: 3px dashed var(--red); outline-offset: 5px; }
+img { max-width: 100%; height: auto; display: block; }
+.wrap { max-width: 74rem; margin: 0 auto; padding: 0 var(--pad); }
+
+/* ---------- Menu ---------- */
+.menu { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .3rem 1.4rem; padding-top: 1.4rem; font-family: var(--hand); font-weight: 700; font-size: 1.08rem; }
+.menu nav { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; }
+.menu a { text-decoration: none; }
+.menu a:hover { text-decoration: underline wavy; text-underline-offset: 5px; }
+.menu .home { color: var(--ink-soft); }
+
+/* ---------- Hero ---------- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+  padding-block: clamp(3rem, 8vw, 6rem) clamp(2rem, 5vw, 3.5rem);
+}
+h1 {
+  margin: 0;
+  font-weight: 800;
+  font-stretch: 118%;
+  font-size: clamp(2.9rem, 7vw, 5.6rem);
+  line-height: .92;
+  letter-spacing: -.025em;
+}
+h1 span { display: block; }
+.kicker { margin: 0 0 .9rem; font-family: var(--hand); font-weight: 700; font-size: 1.25rem; color: var(--red); }
+.underline { display: block; width: min(80%, 23rem); height: auto; margin: .35rem 0 1.7rem -.25rem; overflow: visible; }
+.underline path { fill: none; stroke: var(--red); stroke-width: 5; stroke-linecap: round; }
+.lede { margin: 0 0 1rem; max-width: 32ch; font-size: clamp(1.2rem, 2.1vw, 1.45rem); line-height: 1.38; font-weight: 500; }
+.bio { margin: 0 0 2rem; max-width: 50ch; color: var(--ink-soft); }
+.actions { display: flex; flex-wrap: wrap; gap: .9rem 1.1rem; }
+.btn {
+  display: inline-block;
+  padding: .65rem 1.35rem .7rem;
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+  border: 2.5px solid var(--ink);
+  border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  transition: transform .15s ease;
+}
+.btn--solid { background: var(--ink); color: var(--board); }
+.btn:hover { transform: rotate(-1.5deg) translateY(-2px); }
+
+/* Hand-drawn hero diagram */
+.sketch { width: 100%; max-width: 34rem; height: auto; justify-self: end; overflow: visible; }
+.sketch .draw { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: url(#rough); }
+.sketch .red { stroke: var(--red); stroke-width: 3; }
+.sketch .t { font-family: var(--hand); font-weight: 700; font-size: 21px; fill: var(--ink); }
+.sketch .s { font-family: var(--hand); font-size: 15px; fill: var(--ink-soft); }
+.sketch .n { font-family: var(--hand); font-weight: 700; font-size: 26px; fill: var(--red); }
+.sketch .note-text { font-family: var(--hand); font-weight: 700; font-size: 20px; fill: var(--red); }
+.f-yellow { fill: var(--yellow); }
+.f-green  { fill: var(--green); }
+.f-blue   { fill: var(--blue); }
+.f-pink   { fill: var(--pink); }
+.f-orange { fill: var(--orange); }
+@media (prefers-reduced-motion: no-preference) {
+  .draw { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: draw .55s cubic-bezier(.4, 0, .2, 1) forwards; animation-delay: var(--d, 0s); }
+  .pop  { opacity: 0; animation: pop .45s ease-out forwards; animation-delay: var(--d, 0s); }
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes pop  { to { opacity: 1; } }
+
+/* ---------- Headings ---------- */
+h2 {
+  margin: 0;
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: clamp(2.1rem, 4.6vw, 3.1rem);
+  line-height: 1.05;
+}
+
+/* ---------- Sticky notes ---------- */
+.wall { padding-block: clamp(2.5rem, 6vw, 4rem) clamp(2.5rem, 6vw, 4rem); }
+.wall-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.4rem; margin-bottom: clamp(1.8rem, 4vw, 3rem); }
+.wall-head p { margin: 0; color: var(--ink-soft); }
+.notes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4rem 2.2rem; }
+.notes > li { display: flex; }
+.note {
+  --r: 0deg;
+  --c: var(--yellow);
+  position: relative;
+  display: flex; flex-direction: column; gap: .45rem;
+  width: 100%;
+  min-height: 16rem;
+  padding: 1.35rem 1.3rem 1.15rem;
+  background: var(--c);
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--hand);
+  transform: rotate(var(--r));
+  box-shadow: 0 1px 1px rgba(31, 42, 77, .10), 0 16px 20px -14px rgba(31, 42, 77, .55);
+  transition: transform .22s cubic-bezier(.2, .8, .3, 1.25), box-shadow .22s ease;
+}
+.note::before {
+  content: "";
+  position: absolute; inset: 0 0 auto;
+  height: 1.7rem;
+  background: linear-gradient(rgba(31, 42, 77, .07), rgba(31, 42, 77, 0));
+  pointer-events: none;
+}
+a.note:hover, a.note:focus-visible {
+  z-index: 2;
+  transform: rotate(0deg) translateY(-6px) scale(1.035);
+  box-shadow: 0 2px 2px rgba(31, 42, 77, .10), 0 28px 30px -16px rgba(31, 42, 77, .55);
+}
+.note:focus-visible { outline: 3px dashed var(--red); outline-offset: 7px; }
+.note-num   { font-weight: 700; font-size: 1.05rem; color: var(--red); }
+.note-title { font-weight: 700; font-size: 1.5rem; line-height: 1.12; }
+.note-body  { font-size: 1.06rem; line-height: 1.36; }
+.note-tags  { font-size: .95rem; line-height: 1.3; color: var(--ink-soft); }
+.note-cta {
+  margin-top: auto; padding-top: .4rem;
+  font-weight: 700; font-size: 1.04rem;
+  text-decoration: underline wavy;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+.note--yellow { --c: var(--yellow); }
+.note--blue   { --c: var(--blue); }
+.note--green  { --c: var(--green); }
+.note--pink   { --c: var(--pink); }
+.note--orange { --c: var(--orange); }
+.note .badge {
+  position: absolute; top: -.8rem; right: -.6rem;
+  padding: .15rem .65rem;
+  background: var(--red); color: #fff;
+  font-size: .9rem; font-weight: 700;
+  transform: rotate(6deg);
+  box-shadow: 0 2px 4px rgba(31, 42, 77, .3);
+}
+
+/* ---------- Paper cards ---------- */
+.card {
+  position: relative;
+  background: #fff;
+  padding: 2rem clamp(1.1rem, 3vw, 2rem) 1.5rem;
+  box-shadow: 0 1px 1px rgba(31, 42, 77, .08), 0 18px 28px -20px rgba(31, 42, 77, .5);
+}
+.card::before {
+  content: "";
+  position: absolute; top: -11px; left: 50%;
+  width: 7rem; height: 1.45rem;
+  background: rgba(255, 222, 140, .78);
+  transform: translateX(-50%) rotate(-2.5deg);
+  box-shadow: 0 1px 2px rgba(31, 42, 77, .12);
+}
+
+/* ---------- Brief pages ---------- */
+.brief-hero { padding-block: clamp(2.5rem, 7vw, 5rem) clamp(1.5rem, 4vw, 2.5rem); }
+.brief-hero h1 { font-size: clamp(2.6rem, 6.4vw, 5rem); max-width: 16ch; }
+.brief-hero .lede { max-width: 40ch; }
+.cover { margin: clamp(1.5rem, 4vw, 2.5rem) 0 0; padding: .9rem; transform: rotate(-.6deg); }
+.cover img { width: 100%; }
+
+.parts-bar { display: flex; flex-wrap: wrap; gap: .5rem .7rem; margin: 1.4rem 0 0; padding: 0; list-style: none; font-family: var(--hand); font-weight: 700; }
+.parts-bar a, .parts-bar span {
+  display: inline-block; padding: .2rem .8rem; text-decoration: none;
+  border: 2px solid var(--ink);
+  border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+}
+.parts-bar [aria-current] { background: var(--ink); color: var(--board); }
+.parts-bar a:hover { transform: rotate(-2deg); }
+
+.big-idea { max-width: 46rem; margin: clamp(1rem, 3vw, 2rem) auto clamp(2.5rem, 6vw, 4rem); }
+.big-idea .note { min-height: 0; --r: -1deg; padding: 1.6rem 1.7rem 1.5rem; }
+.big-idea .note-title { font-size: 1.9rem; }
+.big-idea p { margin: .2rem 0 0; font-size: 1.28rem; line-height: 1.45; }
+
+.chapter { padding-block: clamp(1.5rem, 4vw, 2.5rem); border-top: 2.5px dashed var(--dot); }
+.chapter-head { max-width: 60rem; margin-inline: auto; display: flex; align-items: baseline; gap: .9rem; margin-bottom: clamp(1.6rem, 4vw, 2.4rem); }
+.chapter-num { font-family: var(--hand); font-weight: 700; font-size: 1.4rem; color: var(--red); flex: none; }
+.chapter > p { max-width: 44rem; margin-inline: auto; margin: 0 0 1.6rem; font-size: 1.12rem; }
+
+.fig { max-width: 60rem; margin: 0 auto clamp(2.8rem, 6vw, 4.2rem); }
+.fig .card { padding: .8rem; transform: rotate(var(--r, -.4deg)); transition: transform .25s ease; }
+.fig:nth-of-type(even) .card { --r: .45deg; }
+.fig .card:hover { transform: rotate(0deg) scale(1.01); }
+.fig .card img { width: 100%; cursor: zoom-in; }
+.fig figcaption { max-width: 44rem; margin: 1.6rem auto 0; font-size: 1.1rem; line-height: 1.65; }
+.fig figcaption p { margin: 0 0 .85rem; }
+.fig figcaption p:first-child { font-size: 1.2rem; font-weight: 600; line-height: 1.5; }
+.fig figcaption ul, .fig figcaption ol { margin: 0 0 .85rem; padding-left: 1.2rem; }
+.fig figcaption li { margin-bottom: .45rem; }
+.fig figcaption::before {
+  content: ""; display: block;
+  width: 2.4rem; height: 4px; margin-bottom: .9rem;
+  background: var(--red); border-radius: 2px; transform: rotate(-4deg);
+}
+
+.wrapup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.4rem; padding-block: clamp(2rem, 5vw, 3rem); border-top: 2.5px dashed var(--dot); }
+.wrapup .note { min-height: 0; padding: 1.5rem 1.6rem; }
+.wrapup ul { margin: .4rem 0 0; padding-left: 1.2rem; font-size: 1.18rem; line-height: 1.4; }
+.wrapup li { margin-bottom: .55rem; }
+
+.pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; padding-block: clamp(2rem, 5vw, 3rem); border-top: 2.5px dashed var(--dot); }
+.pager > div { display: flex; }
+.pager .note { min-height: 9rem; width: min(100%, 22rem); }
+.pager .next { justify-content: flex-end; text-align: right; }
+
+/* Click a diagram to see it full size */
+.zoom { position: fixed; inset: 0; z-index: 10; display: none; place-items: center; padding: 3vw; background: rgba(31, 42, 77, .82); cursor: zoom-out; }
+.zoom.open { display: grid; }
+.zoom img { max-height: 94vh; width: auto; background: #fff; box-shadow: 0 20px 50px rgba(0, 0, 0, .4); }
+
+/* ---------- Footer ---------- */
+.foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2.5rem clamp(2rem, 6vw, 5rem); align-items: center; padding-block: clamp(2.5rem, 6vw, 4rem); border-top: 2.5px dashed var(--dot); }
+.foot p { margin: .9rem 0 0; max-width: 46ch; color: var(--ink-soft); }
+.foot .note { --c: var(--orange); --r: 3deg; width: 15.5rem; min-height: 13rem; }
+.fine { padding-block: 0 2.5rem; font-size: .9rem; color: var(--ink-soft); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1000px) {
+  .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 820px) {
+  .hero { grid-template-columns: 1fr; }
+  .sketch { justify-self: start; max-width: 30rem; }
+  .wrapup, .pager { grid-template-columns: 1fr; }
+  .pager .next { justify-content: flex-start; text-align: left; }
+}
+@media (max-width: 640px) {
+  .notes { grid-template-columns: 1fr; }
+  .foot { grid-template-columns: 1fr; }
+  .foot .note { width: min(74vw, 15.5rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .note, .btn, .fig .card { transition: none; }
+  a.note:hover, a.note:focus-visible { transform: rotate(var(--r)); }
+}
+
+/* ---------- Code and the collapsible example spec ---------- */
+.flow { margin: -1rem 0 clamp(2.2rem, 5vw, 3.4rem); max-width: 52rem; }
+.flow > p { margin: 0 0 1rem; font-size: 1.12rem; }
+.code {
+  margin: 0; padding: 1rem 1.2rem; overflow-x: auto;
+  background: var(--ink); color: #E9EDF5;
+  font: .92rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  border-radius: 4px;
+  box-shadow: 0 18px 28px -20px rgba(31, 42, 77, .6);
+}
+.spec { padding: 1.3rem clamp(1.1rem, 3vw, 1.8rem) 1.2rem; }
+.spec summary { cursor: pointer; font-family: var(--hand); font-weight: 700; font-size: 1.25rem; }
+.spec summary:hover { text-decoration: underline wavy; text-underline-offset: 5px; }
+.spec[open] summary { margin-bottom: 1rem; }
+.spec .code { background: #F5F7F9; color: var(--ink); box-shadow: none; border: 1.5px dashed #D2D9E2; }
+.chapter > ul { max-width: 62ch; margin: 0 0 1.6rem; padding-left: 1.2rem; font-size: 1.12rem; }
+.flow { margin-inline: auto; max-width: 44rem; }
+.chapter > ul { margin-inline: auto; max-width: 44rem; }
+
+.fig figcaption code { font: .95em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #EEF1F6; padding: .05em .35em; border-radius: 3px; }
+/* ---------- Illustrated Advanced Python: code, its real output, and the word list ---------- */
+.fig figcaption .code { margin: 1rem 0 .3rem; font-size: .9rem; }
+.out-label { margin: .7rem 0 .25rem !important; font-family: var(--hand); font-weight: 700; font-size: 1rem !important; color: var(--ink-soft); }
+.code.out { background: #FFFFFF; color: var(--ink); box-shadow: none; border: 2px dashed #C9D2DE; margin-top: 0; }
+.carry { max-width: 60rem; margin: 0 auto clamp(1.5rem, 4vw, 2.5rem); }
+.carry .card::before { display: none; }
+.words { max-width: 52rem; margin: clamp(1.5rem, 4vw, 2.5rem) auto; }
+.words .note { min-height: 0; padding: 1.6rem 1.8rem 1.4rem; }
+.words .note-title { font-size: 1.9rem; }
+.words dl { margin: .6rem 0 0; display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: .5rem 1.2rem; font-size: 1.12rem; line-height: 1.4; }
+.words dt { font-weight: 700; }
+.words dd { margin: 0; }
+@media (max-width: 640px) { .words dl { grid-template-columns: 1fr; } .words dd { margin-bottom: .4rem; } }

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text versus bytes | Illustrated Advanced Python</title>
+<meta name="description" content="Why &#x27;café&#x27; is 4 characters but 5 bytes, and where conversions belong. Lesson 3 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="Text versus bytes">
+<meta property="og:description" content="Why &#x27;café&#x27; is 4 characters but 5 bytes, and where conversions belong.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/03-text-and-bytes/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/03-text-and-bytes.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 3 of 18</p>
+    <h1>Text versus bytes</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Why &#x27;café&#x27; is 4 characters but 5 bytes, and where conversions belong.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><span aria-current="page">3. text and bytes</span></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>A <code>str</code> holds characters as Unicode <strong>code points</strong>. A <code>bytes</code> object holds numbers from 0 to 255. An <strong>encoding</strong>, usually UTF-8, is the bridge between them. Keep text as <code>str</code> inside your program and convert only at the edges.</p></div></section>
+<section class="wrap chapter" id="code-points-and-bytes" aria-labelledby="code-points-and-bytes-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="code-points-and-bytes-h">Code points and bytes</h2></div>
+  <figure class="fig"><div class="card"><img src="images/layers.png" alt="The word café as four characters, their four code points, and the five UTF-8 bytes they become." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Text in Python 3 lives at two levels, and most text bugs come from mixing them up.</p><ul><li>A <code>str</code> is a sequence of <strong>code points</strong>: numbers from the Unicode standard, one per character. <code>&#x27;é&#x27;</code> is U+00E9, which is 233.</li><li><code>bytes</code> is a sequence of numbers from 0 to 255: what actually goes into a file or over the network.</li><li>An <strong>encoding</strong> is the rule that turns code points into bytes. UTF-8 is the common one. It uses 1 byte for plain English letters and 2 to 4 for everything else.</li></ul><pre class="code"><code>word = &quot;café&quot;
+data = word.encode(&quot;utf-8&quot;)
+print(len(word), len(data))
+print([hex(ord(ch)) for ch in word])
+print(data, list(data))
+print(data.decode(&quot;utf-8&quot;) == word)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>4 5
+[&#x27;0x63&#x27;, &#x27;0x61&#x27;, &#x27;0x66&#x27;, &#x27;0xe9&#x27;]
+b&#x27;caf\xc3\xa9&#x27; [99, 97, 102, 195, 169]
+True</code></pre></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/widths.png" alt="Bar chart: A is 1 byte, é is 2, the euro sign is 3, an emoji is 4." width="2400" height="1004" loading="lazy" decoding="async"></div><figcaption><p>Because the width varies, you cannot find the 10th character by jumping to byte 10. That is one reason Python keeps text as code points inside a <code>str</code> and only deals in bytes at the edges.</p><pre class="code"><code>for ch in [&quot;A&quot;, &quot;é&quot;, &quot;€&quot;, &quot;😀&quot;]:
+    print(ch, f&quot;U+{ord(ch):04X}&quot;, len(ch.encode(&quot;utf-8&quot;)), &quot;bytes:&quot;, ch.encode(&quot;utf-8&quot;))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>A U+0041 1 bytes: b&#x27;A&#x27;
+é U+00E9 2 bytes: b&#x27;\xc3\xa9&#x27;
+€ U+20AC 3 bytes: b&#x27;\xe2\x82\xac&#x27;
+😀 U+1F600 4 bytes: b&#x27;\xf0\x9f\x98\x80&#x27;</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="where-to-convert" aria-labelledby="where-to-convert-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="where-to-convert-h">Where to convert</h2></div>
+  <figure class="fig"><div class="card"><img src="images/sandwich.png" alt="Bytes come in on the left, are decoded to str in the middle where the program works, and encoded to bytes on the right." width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>The simplest rule for text: bytes at the edges, <code>str</code> in the middle. Each conversion happens in exactly one place.</p><ul><li>Text mode files (<code>open(path, encoding=&#x27;utf-8&#x27;)</code>) decode when you read and encode when you write. You only see <code>str</code>.</li><li>Without <code>encoding=</code>, Python uses a default that depends on the computer, which makes code that works on one machine break on another.</li><li>Binary mode (<code>&#x27;rb&#x27;</code>, <code>&#x27;wb&#x27;</code>) gives you raw <code>bytes</code>: right for images, wrong for text.</li></ul><pre class="code"><code>with open(&quot;notes.txt&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+    f.write(&quot;naïve café ☕&quot;)
+with open(&quot;notes.txt&quot;, &quot;rb&quot;) as f:
+    raw = f.read()
+with open(&quot;notes.txt&quot;, encoding=&quot;utf-8&quot;) as f:
+    text = f.read()
+print(raw)
+print(text, len(raw), len(text))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>b&#x27;na\xc3\xafve caf\xc3\xa9 \xe2\x98\x95&#x27;
+naïve café ☕ 16 12</code></pre></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/wrong.png" alt="Five bytes decoded as UTF-8 give café, as Latin-1 give garbled text, and as ASCII raise an error." width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>A byte string carries no label. Read it with the wrong rule and you get either an error or, worse, garbage that looks almost right.</p><pre class="code"><code>data = &quot;café&quot;.encode(&quot;utf-8&quot;)
+print(data.decode(&quot;utf-8&quot;))
+print(data.decode(&quot;latin-1&quot;))         # garbled, no error
+print(data.decode(&quot;ascii&quot;, errors=&quot;replace&quot;))
+data.decode(&quot;ascii&quot;)                  # raises</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>café
+cafÃ©
+caf��
+Traceback (most recent call last):
+  ...
+UnicodeDecodeError: &#x27;ascii&#x27; codec can&#x27;t decode byte 0xc3 in position 3: ordinal not in range(128)</code></pre><p>The garbled kind, called <strong>mojibake</strong>, is the more dangerous one because nothing stops your program. <code>errors=&#x27;replace&#x27;</code> is a middle ground: it swaps bad bytes for <code>�</code> and carries on.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="text-that-looks-equal" aria-labelledby="text-that-looks-equal-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="text-that-looks-equal-h">Text that looks equal</h2></div>
+  <figure class="fig"><div class="card"><img src="images/normalize.png" alt="é as one code point and as e plus a combining accent; they are not equal until both are normalized with NFC." width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>Unicode lets some characters be written in more than one way. A name typed on one keyboard may not equal the same name typed on another.</p><pre class="code"><code>from unicodedata import normalize, name
+
+s1 = &quot;caf\u00e9&quot;
+s2 = &quot;cafe\u0301&quot;
+print(s1, s2, s1 == s2, len(s1), len(s2))
+print([name(c) for c in s2[-2:]])
+print(normalize(&quot;NFC&quot;, s1) == normalize(&quot;NFC&quot;, s2))
+print(&quot;Straße&quot;.casefold() == &quot;STRASSE&quot;.casefold())   # casefold: lower() for comparing</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>café café False 4 5
+[&#x27;LATIN SMALL LETTER E&#x27;, &#x27;COMBINING ACUTE ACCENT&#x27;]
+True
+True</code></pre><p><code>casefold()</code> is the comparing version of <code>lower()</code>. It knows, for example, that the German ß matches &quot;ss&quot;.</p></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>code point</dt><dd>The number Unicode gives a character. <code>ord(&#x27;é&#x27;)</code> is 233, written U+00E9.</dd><dt>bytes</dt><dd>An immutable sequence of numbers from 0 to 255: the raw form of data in files and on the network.</dd><dt>encoding</dt><dd>A rule for turning code points into bytes, such as UTF-8.</dd><dt>encode and decode</dt><dd><code>str.encode()</code> makes bytes from text; <code>bytes.decode()</code> makes text from bytes.</dd><dt>Unicode sandwich</dt><dd>The habit of decoding at input, working with <code>str</code>, and encoding at output.</dd><dt>mojibake</dt><dd>Garbled text from decoding bytes with the wrong encoding.</dd><dt>normalization</dt><dd>Rewriting text into one standard form (like NFC) so equal-looking strings compare equal.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>A <code>str</code> is a sequence of code points. <code>bytes</code> is what goes in files and over networks.</li><li>UTF-8 uses 1 to 4 bytes per character, so the number of bytes is not the number of characters.</li><li>Decode at the edges, work with <code>str</code> inside, and always pass <code>encoding=</code> to <code>open</code>.</li><li>Bytes do not record their encoding. A wrong guess gives an error or silent mojibake.</li><li>Normalize with <code>unicodedata.normalize</code> and compare with <code>casefold</code> when text comes from outside.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../02-sequences-dicts-and-sets/"><span class="note-num">&larr; Lesson 2</span><span class="note-title">Sequences, dicts, sets</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../04-data-classes-and-enums/"><span class="note-num">Lesson 4 &rarr;</span><span class="note-title">Data classes and enums</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

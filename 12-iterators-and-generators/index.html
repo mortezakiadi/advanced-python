@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iterators, generators and coroutines | Illustrated Advanced Python</title>
+<meta name="description" content="What a for loop really calls, and functions that pause in the middle. Lesson 12 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="Iterators, generators and coroutines">
+<meta property="og:description" content="What a for loop really calls, and functions that pause in the middle.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/12-iterators-and-generators/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/12-iterators-and-generators.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 12 of 18</p>
+    <h1>Iterators, generators and coroutines</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">What a for loop really calls, and functions that pause in the middle.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><span aria-current="page">12. iterators and generators</span></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Every <code>for</code> loop asks an object for an <strong>iterator</strong> and then calls <code>next()</code> on it until it runs out. A <strong>generator</strong> is the easy way to write one: a function that pauses at each <code>yield</code> and picks up where it left off. Chain them, and you can process data far bigger than memory.</p></div></section>
+<section class="wrap chapter" id="the-iterator-protocol" aria-labelledby="the-iterator-protocol-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="the-iterator-protocol-h">The iterator protocol</h2></div>
+  <figure class="fig"><div class="card"><img src="images/protocol.png" alt="iter() turns a list into an iterator; next() returns a, b, c, then raises StopIteration; a for loop is that in a while loop." width="2400" height="1280" loading="lazy" decoding="async"></div><figcaption><p>Every <code>for</code> loop in Python uses two small special methods. Knowing them lets you write your own things to loop over.</p><ul><li>An <strong>iterable</strong> is anything with <code>__iter__</code>: lists, dicts, files, ranges. Calling <code>iter()</code> on it gives an iterator.</li><li>An <strong>iterator</strong> has <code>__next__</code>. Each <code>next()</code> returns the next item; at the end it raises <code>StopIteration</code>, which the <code>for</code> loop catches quietly.</li><li>An iterator is used up after one pass. The iterable can make a fresh one every time.</li></ul><pre class="code"><code>items = [&quot;a&quot;, &quot;b&quot;, &quot;c&quot;]
+it = iter(items)
+print(next(it), next(it), next(it))
+next(it)          # raises</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>a b c
+Traceback (most recent call last):
+  ...
+StopIteration</code></pre><pre class="code"><code>it = iter([1, 2, 3])
+print(list(it), list(it))     # the second pass is empty: the iterator is used up</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[1, 2, 3] []</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="generators" aria-labelledby="generators-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="generators-h">Generators</h2></div>
+  <figure class="fig"><div class="card"><img src="images/yield.png" alt="A timeline between caller and a countdown generator: each next() resumes it until the next yield, which hands a value back." width="2400" height="1240" loading="lazy" decoding="async"></div><figcaption><p>A function with <code>yield</code> in it is a <strong>generator function</strong>. Calling it does not run the body. It returns a generator, an iterator that runs the body a bit at a time.</p><ul><li>Each <code>next()</code> runs the body until it reaches a <code>yield</code>. The value after <code>yield</code> is handed back, and the function <em>freezes</em>, keeping all its local variables.</li><li>The next <code>next()</code> continues from exactly that point. When the body ends, the generator raises <code>StopIteration</code>.</li></ul><pre class="code"><code>def countdown(n):
+    print(&quot;  starting&quot;)
+    while n &gt; 0:
+        yield n
+        n -= 1
+    print(&quot;  done&quot;)
+
+g = countdown(3)
+print(&quot;made g&quot;)
+for x in g:
+    print(&quot;got&quot;, x)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>made g
+  starting
+got 3
+got 2
+got 1
+  done</code></pre><p>Compare this with the hand-written iterator protocol above: a generator writes <code>__iter__</code> and <code>__next__</code> for you.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/pipeline.png" alt="Four generator stages chained: read_lines, parse, only_errors, islice of 3." width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>Because generators produce values only when asked, you can chain them into a pipeline. Each stage pulls one item from the stage before it.</p><pre class="code"><code>from itertools import islice
+
+with open(&quot;app.log&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+    for i in range(1, 10_001):
+        level = &quot;ERROR&quot; if i % 1000 == 0 else &quot;INFO&quot;
+        f.write(f&quot;{i} {level} event {i}\n&quot;)
+
+def read_lines(path):
+    with open(path, encoding=&quot;utf-8&quot;) as f:
+        for line in f:
+            yield line.rstrip(&quot;\n&quot;)
+
+def parse(lines):
+    for line in lines:
+        n, level, *msg = line.split()
+        yield {&quot;n&quot;: int(n), &quot;level&quot;: level, &quot;msg&quot;: &quot; &quot;.join(msg)}
+
+def only_errors(rows):
+    return (r for r in rows if r[&quot;level&quot;] == &quot;ERROR&quot;)    # a generator expression
+
+for row in islice(only_errors(parse(read_lines(&quot;app.log&quot;))), 3):
+    print(row)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>{&#x27;n&#x27;: 1000, &#x27;level&#x27;: &#x27;ERROR&#x27;, &#x27;msg&#x27;: &#x27;event 1000&#x27;}
+{&#x27;n&#x27;: 2000, &#x27;level&#x27;: &#x27;ERROR&#x27;, &#x27;msg&#x27;: &#x27;event 2000&#x27;}
+{&#x27;n&#x27;: 3000, &#x27;level&#x27;: &#x27;ERROR&#x27;, &#x27;msg&#x27;: &#x27;event 3000&#x27;}</code></pre><p><code>(r for r in rows if ...)</code> is a <strong>generator expression</strong>: a list comprehension with round brackets, lazy instead of eager.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="iterator-tools-and-coroutines" aria-labelledby="iterator-tools-and-coroutines-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="iterator-tools-and-coroutines-h">Iterator tools and coroutines</h2></div>
+  <figure class="fig"><div class="card"><img src="images/itertools.png" alt="A table of itertools: chain, islice, accumulate, groupby, pairwise and batched, with examples." width="2400" height="1220" loading="lazy" decoding="async"></div><figcaption><p>Before writing a loop that keeps a running total or splits items into chunks, check <code>itertools</code>.</p><pre class="code"><code>from itertools import chain, islice, count, accumulate, groupby, pairwise, batched
+
+print(list(chain(&quot;ab&quot;, &quot;cd&quot;)), list(islice(count(), 2, 5)), list(accumulate([1, 2, 3, 4])))
+print([(k, len(list(g))) for k, g in groupby(&quot;aabbb&quot;)])
+print(list(pairwise([1, 2, 3])), list(batched(&quot;abcde&quot;, 2)))
+
+def flatten(nested):
+    for item in nested:
+        if isinstance(item, list):
+            yield from flatten(item)     # hand over to a sub-generator
+        else:
+            yield item
+print(list(flatten([1, [2, [3, 4]], 5])))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[&#x27;a&#x27;, &#x27;b&#x27;, &#x27;c&#x27;, &#x27;d&#x27;] [2, 3, 4] [1, 3, 6, 10]
+[(&#x27;a&#x27;, 2), (&#x27;b&#x27;, 3)]
+[(1, 2), (2, 3)] [(&#x27;a&#x27;, &#x27;b&#x27;), (&#x27;c&#x27;, &#x27;d&#x27;), (&#x27;e&#x27;,)]
+[1, 2, 3, 4, 5]</code></pre><p><code>yield from</code> passes every value of another iterable through, which makes recursive generators like <code>flatten</code> short.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/send.png" alt="A caller sends values into an averager generator, which yields the running average back." width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>A <code>yield</code> can also be an expression that <em>receives</em> a value: <code>x = yield result</code>. The caller passes it with <code>g.send(x)</code>. A generator used this way is called a <strong>classic coroutine</strong>.</p><pre class="code"><code>def averager():
+    total = count = 0
+    average = None
+    while True:
+        value = yield average
+        total += value
+        count += 1
+        average = total / count
+
+avg = averager()
+next(avg)                       # &quot;prime&quot; it: run to the first yield
+print(avg.send(10), avg.send(20), avg.send(60))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>10.0 15.0 30.0</code></pre><p>You will rarely write these today, but they explain Lesson 15: an <code>async def</code> function is a coroutine that pauses at <code>await</code> the way this one pauses at <code>yield</code>.</p></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>iterable</dt><dd>An object with <code>__iter__</code> that can produce an iterator: lists, dicts, files.</dd><dt>iterator</dt><dd>An object with <code>__next__</code> that returns items one by one and raises <code>StopIteration</code> at the end.</dd><dt>StopIteration</dt><dd>The exception that signals an iterator has no more items.</dd><dt>generator function</dt><dd>A function containing <code>yield</code>. Calling it returns a generator instead of running.</dd><dt>generator</dt><dd>An iterator made by a generator function; it pauses at each <code>yield</code>.</dd><dt>lazy</dt><dd>Producing values only when they are asked for, instead of all at once.</dd><dt>generator expression</dt><dd><code>(f(x) for x in xs)</code>: a lazy comprehension.</dd><dt>yield from</dt><dd>Hands over to another iterable, yielding all its values.</dd><dt>classic coroutine</dt><dd>A generator that receives values through <code>send()</code>.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li><code>for</code> calls <code>iter()</code> once, then <code>next()</code> until <code>StopIteration</code>.</li><li>A generator function pauses at each <code>yield</code> and keeps its local variables.</li><li>Chained generators form lazy pipelines that use the memory of one item.</li><li><code>itertools</code> and <code>yield from</code> save writing loops by hand.</li><li><code>send()</code> turns a generator into a coroutine, the ancestor of <code>async def</code>.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../11-inheritance-and-composition/"><span class="note-num">&larr; Lesson 11</span><span class="note-title">Inheritance</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../13-with-match-and-else/"><span class="note-num">Lesson 13 &rarr;</span><span class="note-title">With, match, else</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

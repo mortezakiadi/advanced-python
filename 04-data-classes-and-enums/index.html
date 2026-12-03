@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data classes, records and enums | Illustrated Advanced Python</title>
+<meta name="description" content="Let Python write the boring methods, and make bad values impossible to build. Lesson 4 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="Data classes, records and enums">
+<meta property="og:description" content="Let Python write the boring methods, and make bad values impossible to build.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/04-data-classes-and-enums/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/04-data-classes-and-enums.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 4 of 18</p>
+    <h1>Data classes, records and enums</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Let Python write the boring methods, and make bad values impossible to build.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><span aria-current="page">4. data classes and enums</span></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Most classes you write just hold data. <code>@dataclass</code> writes their <code>__init__</code>, <code>__repr__</code> and <code>__eq__</code> from a list of typed fields, <code>__post_init__</code> refuses invalid values, and an <code>Enum</code> replaces magic strings with names that cannot be misspelled.</p></div></section>
+<section class="wrap chapter" id="data-classes" aria-labelledby="data-classes-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="data-classes-h">Data classes</h2></div>
+  <figure class="fig"><div class="card"><img src="images/generate.png" alt="A short dataclass with three fields, and the __init__, __repr__ and __eq__ methods it generates." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Classes that mostly hold data need the same three methods again and again. <code>@dataclass</code> reads the annotated fields and writes them for you.</p><pre class="code"><code>from dataclasses import dataclass
+
+@dataclass
+class Order:
+    item: str
+    qty: int
+    price: float = 0.0
+
+a = Order(&quot;pen&quot;, 2, 1.5)
+print(a)
+print(a == Order(&quot;pen&quot;, 2, 1.5), a.qty * a.price)
+print(Order(&quot;pen&quot;, &quot;two&quot;))          # no error: the hint is not checked</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>Order(item=&#x27;pen&#x27;, qty=2, price=1.5)
+True 3.0
+Order(item=&#x27;pen&#x27;, qty=&#x27;two&#x27;, price=0.0)</code></pre><p>The last line shows the catch: <code>qty</code> was annotated <code>int</code> but accepted a string. Type hints are checked by tools like mypy (Lesson 8), not by Python when the code runs.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/options.png" alt="A table of dataclass options: frozen, order, slots, kw_only and default_factory." width="2400" height="1100" loading="lazy" decoding="async"></div><figcaption><p>The decorator takes switches. These five cover most real code.</p><pre class="code"><code>from dataclasses import dataclass, field, FrozenInstanceError
+
+@dataclass(frozen=True, order=True)
+class Version:
+    major: int
+    minor: int
+
+print(sorted([Version(1, 10), Version(1, 2), Version(0, 9)]))
+print({Version(1, 0): &quot;first release&quot;})
+
+@dataclass
+class Cart:
+    items: list[str] = field(default_factory=list)   # a new list per cart
+
+c1, c2 = Cart(), Cart()
+c1.items.append(&quot;pen&quot;)
+print(c1, c2)
+Version(1, 0).major = 2                              # raises</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[Version(major=0, minor=9), Version(major=1, minor=2), Version(major=1, minor=10)]
+{Version(major=1, minor=0): &#x27;first release&#x27;}
+Cart(items=[&#x27;pen&#x27;]) Cart(items=[])
+Traceback (most recent call last):
+  ...
+FrozenInstanceError: cannot assign to field &#x27;major&#x27;</code></pre><p>Writing <code>items: list = []</code> directly is refused by <code>@dataclass</code>, because every instance would share one list. Lesson 5 shows why that shared list is a trap.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="records-that-keep-their-promises" aria-labelledby="records-that-keep-their-promises-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="records-that-keep-their-promises-h">Records that keep their promises</h2></div>
+  <figure class="fig"><div class="card"><img src="images/postinit.png" alt="A frozen Percent dataclass whose __post_init__ raises ValueError if the value is outside 0 to 100." width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>A rule that must always hold for an object, such as &quot;a percent is between 0 and 100&quot;, is called an <strong>invariant</strong>. Check it once, when the object is made, and freeze the object so nobody can break it later.</p><pre class="code"><code>from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Percent:
+    value: float
+
+    def __post_init__(self):
+        if not 0 &lt;= self.value &lt;= 100:
+            raise ValueError(f&quot;{self.value} is not 0-100&quot;)
+
+print(Percent(42))
+Percent(140)            # raises</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>Percent(value=42)
+Traceback (most recent call last):
+  ...
+ValueError: 140 is not 0-100</code></pre><p>Together, <code>frozen=True</code> and <code>__post_init__</code> let the type itself carry a promise. A function that takes a <code>Percent</code> knows the value is valid without checking.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/builders.png" alt="A table comparing tuple, NamedTuple, TypedDict, dataclass and pydantic BaseModel." width="2400" height="1100" loading="lazy" decoding="async"></div><figcaption><p>Python has several ways to give names to a bundle of values. They differ in whether you can change them and how much they check.</p><ul><li><code>NamedTuple</code> is still a tuple: you can unpack it and index it, and it is immutable.</li><li><code>TypedDict</code> is only a type hint for a plain dict. Nothing changes at runtime.</li><li><strong>pydantic</strong> is a popular third-party library (<code>pip install pydantic</code>). Unlike a dataclass, it checks and converts values when the object is built, which is what you want for data arriving from users, files or APIs.</li></ul><pre class="code"><code>from typing import NamedTuple
+from pydantic import BaseModel, ValidationError
+
+class Point(NamedTuple):
+    x: float
+    y: float
+
+p = Point(1.0, 2.0)
+x, y = p
+print(p, p[0], x + y)
+
+class OrderIn(BaseModel):
+    item: str
+    qty: int
+
+print(OrderIn(item=&quot;pen&quot;, qty=&quot;2&quot;))          # &quot;2&quot; is converted to 2
+try:
+    OrderIn(item=&quot;pen&quot;, qty=&quot;two&quot;)
+except ValidationError as e:
+    print(e.errors()[0][&quot;msg&quot;])</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>Point(x=1.0, y=2.0) 1.0 3.0
+item=&#x27;pen&#x27; qty=2
+Input should be a valid integer, unable to parse string as an integer</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="enums" aria-labelledby="enums-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="enums-h">Enums</h2></div>
+  <figure class="fig"><div class="card"><img src="images/enum.png" alt="Left: a misspelled status string silently fails a comparison. Right: a misspelled Enum member raises an error at once." width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>When a value can only be one of a fixed few, a plain string invites typos. An <strong>Enum</strong> names each allowed value once.</p><pre class="code"><code>from enum import Enum, auto
+
+class Status(Enum):
+    PENDING = &quot;pending&quot;
+    SHIPPED = &quot;shipped&quot;
+    DELIVERED = &quot;delivered&quot;
+
+print(Status.SHIPPED, Status.SHIPPED.value, Status(&quot;shipped&quot;) is Status.SHIPPED)
+print([s.name for s in Status])
+
+class Size(Enum):
+    S = auto()
+    M = auto()
+    L = auto()
+print(list(Size))
+Status.SHIPED                                  # raises</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>Status.SHIPPED shipped True
+[&#x27;PENDING&#x27;, &#x27;SHIPPED&#x27;, &#x27;DELIVERED&#x27;]
+[&lt;Size.S: 1&gt;, &lt;Size.M: 2&gt;, &lt;Size.L: 3&gt;]
+Traceback (most recent call last):
+  ...
+AttributeError: type object &#x27;Status&#x27; has no attribute &#x27;SHIPED&#x27;</code></pre><p><code>Status(&#x27;shipped&#x27;)</code> looks a member up by value, which is how you turn text from a database or form back into an Enum.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/flag.png" alt="Three Flag members READ, WRITE and EXECUTE with values 1, 2 and 4, and READ | WRITE combined into 3." width="2400" height="940" loading="lazy" decoding="async"></div><figcaption><p>Some choices are not one-of-a-few but any-mix-of-a-few, like file permissions. <code>Flag</code> handles that.</p><pre class="code"><code>from enum import Flag, auto
+
+class Perm(Flag):
+    READ = auto()
+    WRITE = auto()
+    EXECUTE = auto()
+
+perm = Perm.READ | Perm.WRITE
+print(perm, perm.value)
+print(Perm.WRITE in perm, Perm.EXECUTE in perm)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>Perm.READ|WRITE 3
+True False</code></pre></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>@dataclass</dt><dd>A decorator that generates <code>__init__</code>, <code>__repr__</code> and <code>__eq__</code> from a class&#x27;s annotated fields.</dd><dt>frozen</dt><dd>A dataclass whose fields cannot be reassigned after it is made. It is also hashable.</dd><dt>default_factory</dt><dd>A function a dataclass calls to make a fresh default value for each instance.</dd><dt>invariant</dt><dd>A rule that must always be true for an object, such as a percent being between 0 and 100.</dd><dt>__post_init__</dt><dd>A method a dataclass runs right after its generated <code>__init__</code>; the natural place to check invariants.</dd><dt>NamedTuple</dt><dd>A tuple with field names and types.</dd><dt>pydantic</dt><dd>A third-party library whose models check and convert data at runtime.</dd><dt>Enum</dt><dd>A class whose members are a fixed set of named values.</dd><dt>Flag</dt><dd>An Enum whose members can be combined with <code>|</code>.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li><code>@dataclass</code> turns annotated fields into <code>__init__</code>, <code>__repr__</code> and <code>__eq__</code>.</li><li><code>frozen=True</code> makes records immutable and hashable. Use <code>field(default_factory=list)</code> for mutable defaults.</li><li>Check invariants in <code>__post_init__</code> so every object that exists is valid.</li><li>Use <code>NamedTuple</code> for light records, dataclasses for most records, and pydantic for outside data.</li><li>Use <code>Enum</code> instead of magic strings, and <code>Flag</code> when values combine.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../03-text-and-bytes/"><span class="note-num">&larr; Lesson 3</span><span class="note-title">Text and bytes</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../05-names-and-mutability/"><span class="note-num">Lesson 5 &rarr;</span><span class="note-title">Names and mutability</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Type hints that catch bugs | Illustrated Advanced Python</title>
+<meta name="description" content="Hints Python ignores and mypy reads, and the bugs they catch before your code runs. Lesson 8 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="Type hints that catch bugs">
+<meta property="og:description" content="Hints Python ignores and mypy reads, and the bugs they catch before your code runs.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/08-type-hints/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/08-type-hints.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 8 of 18</p>
+    <h1>Type hints that catch bugs</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Hints Python ignores and mypy reads, and the bugs they catch before your code runs.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><span aria-current="page">8. type hints</span></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>A <strong>type hint</strong> is a promise about what a value will be. Python stores the promise and moves on. A <strong>type checker</strong> like mypy reads every promise and every call, and tells you, before the code runs, where they disagree.</p></div></section>
+<section class="wrap chapter" id="what-hints-are-for" aria-labelledby="what-hints-are-for-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="what-hints-are-for-h">What hints are for</h2></div>
+  <figure class="fig"><div class="card"><img src="images/readers.png" alt="One annotated function going two ways: Python runs it and ignores the hints, mypy reads it and checks the hints." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>A <strong>type hint</strong> says what kind of value a name should hold. Python itself does not enforce it. Separate tools, called <strong>type checkers</strong>, read your code and point out mismatches. mypy is the original one; pyright is another.</p><pre class="code"><code>def total(prices: list[float]) -&gt; float:
+    return sum(prices)
+
+print(total([1.5, 2.5]))
+print(total.__annotations__)
+print(total({1: &quot;a&quot;, 2: &quot;b&quot;}))      # a dict, not a list: Python does not complain</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>4.0
+{&#x27;prices&#x27;: list[float], &#x27;return&#x27;: &lt;class &#x27;float&#x27;&gt;}
+3</code></pre><p>This is called <strong>gradual typing</strong>: you can add hints to one function at a time, and code without hints keeps working.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/none.png" alt="Code where find_user returns str | None and greet calls .upper() without checking; mypy reports the None case." width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>The most common runtime crash in Python is calling a method on <code>None</code>. A hint like <code>str | None</code> makes the possibility visible, and mypy makes sure every caller handles it.</p><ul><li><strong>1.</strong> <code>name</code> might be <code>None</code>, and <code>None</code> has no <code>.upper()</code>. The program would crash only for an unknown user, maybe weeks later in production. mypy reports it now.</li></ul><p class="out-label">Checked by mypy, not run</p><pre class="code"><code>USERS: dict[int, str] = {1: &quot;ana&quot;}
+
+def find_user(uid: int) -&gt; str | None:
+    return USERS.get(uid)
+
+def greet(uid: int) -&gt; str:
+    name = find_user(uid)
+    return &quot;Hi &quot; + name.upper()</code></pre><p class="out-label">What mypy says</p><pre class="code out"><code>example.py:8: error: Item &quot;None&quot; of &quot;str | None&quot; has no attribute &quot;upper&quot;  [union-attr]</code></pre><p>The fix is a check that mypy understands. After <code>if name is None: return &#x27;Hi stranger&#x27;</code>, mypy knows <code>name</code> is a <code>str</code> on the next line. This is called <strong>narrowing</strong>.</p><p class="out-label">Checked by mypy, not run</p><pre class="code"><code>USERS: dict[int, str] = {1: &quot;ana&quot;}
+
+def find_user(uid: int) -&gt; str | None:
+    return USERS.get(uid)
+
+def greet(uid: int) -&gt; str:
+    name = find_user(uid)
+    if name is None:
+        return &quot;Hi stranger&quot;
+    return &quot;Hi &quot; + name.upper()</code></pre><p class="out-label">What mypy says</p><pre class="code out"><code>Success: no issues found</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="writing-hints" aria-labelledby="writing-hints-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="writing-hints-h">Writing hints</h2></div>
+  <figure class="fig"><div class="card"><img src="images/vocab.png" alt="A table of common type hints: built-in types, containers, tuples, X | None, Literal, Callable, Final and Any." width="2400" height="1352" loading="lazy" decoding="async"></div><figcaption><p>A small set of hints covers most code. The ones from <code>typing</code> (<code>Literal</code>, <code>Callable</code>, <code>Final</code>, <code>Any</code>) need an import.</p><p class="out-label">Checked by mypy, not run</p><pre class="code"><code>from typing import Callable, Final, Literal
+
+MAX_RETRIES: Final = 3
+
+def open_log(path: str, mode: Literal[&quot;r&quot;, &quot;w&quot;]) -&gt; None: ...
+
+def apply(fn: Callable[[int], str], x: int) -&gt; str:
+    return fn(x)
+
+open_log(&quot;app.log&quot;, &quot;a&quot;)
+apply(len, 3)
+MAX_RETRIES = 4</code></pre><p class="out-label">What mypy says</p><pre class="code out"><code>example.py:10: error: Argument 2 to &quot;open_log&quot; has incompatible type &quot;Literal[&#x27;a&#x27;]&quot;; expected &quot;Literal[&#x27;r&#x27;, &#x27;w&#x27;]&quot;  [arg-type]
+example.py:11: error: Argument 1 to &quot;apply&quot; has incompatible type &quot;Callable[[Sized], int]&quot;; expected &quot;Callable[[int], str]&quot;  [arg-type]
+example.py:12: error: Cannot assign to final name &quot;MAX_RETRIES&quot;  [misc]</code></pre><p>Three lines, three mistakes, each caught: a mode that is not allowed, a function of the wrong shape, and a reassigned constant.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/generic.png" alt="Three calls to first: list[int] gives int, list[str] gives str, list[Order] gives Order." width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>Some functions work on any type but keep it: whatever goes in comes out. A <strong>type variable</strong> <code>T</code> says exactly that, so mypy still knows the result type at each call.</p><p class="out-label">Checked by mypy, not run</p><pre class="code"><code>from typing import TypeVar
+
+T = TypeVar(&quot;T&quot;)
+
+def first(items: list[T]) -&gt; T:
+    return items[0]
+
+n = first([3, 1, 2])
+s = first([&quot;a&quot;, &quot;b&quot;])
+reveal_type(n)
+reveal_type(s)
+s + 1</code></pre><p class="out-label">What mypy says</p><pre class="code out"><code>example.py:10: note: Revealed type is &quot;builtins.int&quot;
+example.py:11: note: Revealed type is &quot;builtins.str&quot;
+example.py:12: error: Unsupported operand types for + (&quot;str&quot; and &quot;int&quot;)  [operator]</code></pre><p><code>reveal_type</code> is a helper only mypy understands: it asks mypy to print what it thinks a type is. Python 3.12 added a shorter spelling, <code>def first<a href="items: list[T]">T</a> -&gt; T</code>, that needs no <code>TypeVar</code> line; this page uses the older form because every type checker supports it.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="hints-that-prevent-mix-ups" aria-labelledby="hints-that-prevent-mix-ups-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="hints-that-prevent-mix-ups-h">Hints that prevent mix-ups</h2></div>
+  <figure class="fig"><div class="card"><img src="images/newtype.png" alt="UserId and OrderId are both ints; passing a UserId to cancel(order: OrderId) runs in Python but mypy reports it." width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>Many bugs come from passing the right kind of value with the wrong meaning: a user id where an order id belongs. <code>NewType</code> gives each meaning its own name at zero runtime cost.</p><p class="out-label">Checked by mypy, not run</p><pre class="code"><code>from typing import NewType
+
+UserId = NewType(&quot;UserId&quot;, int)
+OrderId = NewType(&quot;OrderId&quot;, int)
+
+def cancel(order: OrderId) -&gt; None: ...
+
+uid = UserId(42)
+cancel(uid)
+cancel(OrderId(7))</code></pre><p class="out-label">What mypy says</p><pre class="code out"><code>example.py:9: error: Argument 1 to &quot;cancel&quot; has incompatible type &quot;UserId&quot;; expected &quot;OrderId&quot;  [arg-type]</code></pre><p>This idea, making wrong code look wrong to the checker, comes up again with Enums (Lesson 4) and Protocols (Lesson 10).</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/runtime.png" alt="Two cards: mypy checks your own code without running it; pydantic checks outside data at runtime using the same hints." width="2400" height="800" loading="lazy" decoding="async"></div><figcaption><p>mypy cannot know what a user will type or what an API will send. For that boundary you need a check that runs. pydantic&#x27;s <code>validate_call</code> reads ordinary hints and enforces them on every call.</p><pre class="code"><code>from pydantic import validate_call, ValidationError
+
+@validate_call
+def set_volume(level: int) -&gt; str:
+    return f&quot;volume {level}&quot;
+
+print(set_volume(&quot;7&quot;))          # converted to int
+try:
+    set_volume(&quot;loud&quot;)
+except ValidationError as e:
+    print(e.error_count(), &quot;error:&quot;, e.errors()[0][&quot;type&quot;])</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>volume 7
+1 error: int_parsing</code></pre></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>type hint</dt><dd>A note saying what type a name should hold, like <code>x: int</code>. Not enforced by Python.</dd><dt>type checker</dt><dd>A tool such as mypy or pyright that reads hints and reports mismatches without running the code.</dd><dt>gradual typing</dt><dd>Adding hints bit by bit; unhinted code still works.</dd><dt>narrowing</dt><dd>A check like <code>if x is None:</code> that lets the checker treat <code>x</code> as a more specific type afterwards.</dd><dt>Literal</dt><dd>A hint allowing only certain exact values.</dd><dt>generic</dt><dd>A function or class that works for any type and keeps track of which one, using a type variable.</dd><dt>type variable</dt><dd>A placeholder type such as <code>T</code>, filled in at each use.</dd><dt>NewType</dt><dd>A distinct type name for an existing type, used to stop values with different meanings being mixed.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Python stores type hints but does not check them. mypy and pyright do, without running the code.</li><li><code>X | None</code> makes missing values visible, and narrowing with <code>is None</code> handles them.</li><li>A dozen hints (<code>list[int]</code>, <code>Literal</code>, <code>Callable</code>, <code>Final</code> ...) cover most code.</li><li>Generics with a type variable keep the output type tied to the input type.</li><li><code>NewType</code> stops mix-ups at no runtime cost. Use pydantic where data enters from outside.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../07-closures-and-decorators/"><span class="note-num">&larr; Lesson 7</span><span class="note-title">Closures and decorators</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../09-a-pythonic-object/"><span class="note-num">Lesson 9 &rarr;</span><span class="note-title">A Pythonic object</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

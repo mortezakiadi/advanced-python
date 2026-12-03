@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class metaprogramming | Illustrated Advanced Python</title>
+<meta name="description" content="Classes are objects too, so code can build and change them. Lesson 17 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="Class metaprogramming">
+<meta property="og:description" content="Classes are objects too, so code can build and change them.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/17-class-metaprogramming/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/17-class-metaprogramming.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 17 of 18</p>
+    <h1>Class metaprogramming</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Classes are objects too, so code can build and change them.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><span aria-current="page">17. class metaprogramming</span></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>A class is an object made by <code>type</code>, the way a list is an object made by <code>list</code>. That means code can create classes, inspect them and change them. Python offers three tools for this, from gentle to strong: <strong>class decorators</strong>, <strong><code>__init_subclass__</code></strong> and <strong>metaclasses</strong>.</p></div></section>
+<section class="wrap chapter" id="classes-are-objects" aria-labelledby="classes-are-objects-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="classes-are-objects-h">Classes are objects</h2></div>
+  <figure class="fig"><div class="card"><img src="images/type.png" alt="An instance points to its class Point, Point points to type, and type points to itself. Below, type() builds a class in one call." width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>The <code>class</code> statement is a convenient way to call <code>type</code>. <code>type(name, bases, namespace)</code> builds a class at runtime, just like <code>Point(1, 2)</code> builds a point. A class that makes classes is a <strong>metaclass</strong>, and <code>type</code> is the default one.</p><pre class="code"><code>class Point:
+    x = 0
+    def show(self):
+        return f&quot;x={self.x}&quot;
+
+Point2 = type(&quot;Point2&quot;, (), {&quot;x&quot;: 0, &quot;show&quot;: lambda self: f&quot;x={self.x}&quot;})
+print(Point().show(), Point2().show())
+print(type(Point()), type(Point), type(type))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>x=0 x=0
+&lt;class &#x27;__main__.Point&#x27;&gt; &lt;class &#x27;type&#x27;&gt; &lt;class &#x27;type&#x27;&gt;</code></pre><p><strong>Metaprogramming</strong> is writing code that creates or changes code, here classes. Python offers three tools for it, from gentle to strong. The rest of the lesson goes through them.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="gentle-class-hooks" aria-labelledby="gentle-class-hooks-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="gentle-class-hooks-h">Gentle class hooks</h2></div>
+  <figure class="fig"><div class="card"><img src="images/initsubclass.png" alt="A Reader base whose __init_subclass__ records each subclass by its fmt keyword in a registry dict." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>The gentlest class hook. A base class defines <code>__init_subclass__</code>, and Python calls it every time someone subclasses it. Keyword arguments in the class line are passed to it.</p><pre class="code"><code>class Reader:
+    registry = {}
+    def __init_subclass__(cls, fmt, **kw):
+        super().__init_subclass__(**kw)
+        Reader.registry[fmt] = cls
+    @classmethod
+    def for_format(cls, fmt):
+        return cls.registry[fmt]()
+
+class CsvReader(Reader, fmt=&quot;csv&quot;):
+    def read(self, text): return [line.split(&quot;,&quot;) for line in text.splitlines()]
+
+class JsonReader(Reader, fmt=&quot;json&quot;):
+    def read(self, text):
+        import json
+        return json.loads(text)
+
+print(Reader.registry)
+print(Reader.for_format(&quot;csv&quot;).read(&quot;a,b\n1,2&quot;))
+print(Reader.for_format(&quot;json&quot;).read(&#x27;{&quot;a&quot;: 1}&#x27;))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>{&#x27;csv&#x27;: &lt;class &#x27;__main__.CsvReader&#x27;&gt;, &#x27;json&#x27;: &lt;class &#x27;__main__.JsonReader&#x27;&gt;}
+[[&#x27;a&#x27;, &#x27;b&#x27;], [&#x27;1&#x27;, &#x27;2&#x27;]]
+{&#x27;a&#x27;: 1}</code></pre><p>The capstone uses exactly this to let anyone add a new processing step without touching the framework.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/classdeco.png" alt="A class goes through an auto_repr decorator that reads its annotations and adds a __repr__." width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>A <strong>class decorator</strong> is the same idea as the function decorators of Lesson 7, applied to a class after its body has run.</p><pre class="code"><code>def auto_repr(cls):
+    fields = list(cls.__annotations__)
+    def __repr__(self):
+        args = &quot;, &quot;.join(f&quot;{f}={getattr(self, f)!r}&quot; for f in fields)
+        return f&quot;{cls.__name__}({args})&quot;
+    cls.__repr__ = __repr__
+    return cls
+
+@auto_repr
+class Point:
+    x: int
+    y: int
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+print(Point(1, 2))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>Point(x=1, y=2)</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="metaclasses" aria-labelledby="metaclasses-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="metaclasses-h">Metaclasses</h2></div>
+  <figure class="fig"><div class="card"><img src="images/order.png" alt="Seven numbered steps when a class statement runs: __prepare__, the body, __new__, __set_name__, __init_subclass__, the metaclass __init__, then class decorators." width="2400" height="1280" loading="lazy" decoding="async"></div><figcaption><p>A <strong>metaclass</strong> is a subclass of <code>type</code>. It controls how classes are built, so it can hook into the earliest steps. The program below prints the order for real.</p><pre class="code"><code>class Meta(type):
+    @classmethod
+    def __prepare__(mcs, name, bases):
+        print(&quot;1 Meta.__prepare__&quot;)
+        return {}
+    def __new__(mcs, name, bases, ns):
+        print(&quot;3 Meta.__new__&quot;)
+        return super().__new__(mcs, name, bases, ns)
+    def __init__(cls, name, bases, ns):
+        print(&quot;6 Meta.__init__&quot;)
+        super().__init__(name, bases, ns)
+
+class Field:
+    def __set_name__(self, owner, name):
+        print(&quot;4 Field.__set_name__ for&quot;, name)
+
+class Base(metaclass=Meta):
+    def __init_subclass__(cls):
+        print(&quot;5 Base.__init_subclass__ for&quot;, cls.__name__)
+
+def deco(cls):
+    print(&quot;7 class decorator&quot;)
+    return cls
+
+print(&quot;--- defining Child&quot;)
+@deco
+class Child(Base):
+    print(&quot;2 the class body runs&quot;)
+    f = Field()</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>1 Meta.__prepare__
+3 Meta.__new__
+6 Meta.__init__
+--- defining Child
+1 Meta.__prepare__
+2 the class body runs
+3 Meta.__new__
+4 Field.__set_name__ for f
+5 Base.__init_subclass__ for Child
+6 Meta.__init__
+7 class decorator</code></pre><p>The first three lines come from defining <code>Base</code>, which also goes through the metaclass. After the marker, defining <code>Child</code> runs every hook, in the numbered order.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/ladder.png" alt="A numbered list from gentle to strong: decorators, __init_subclass__, descriptors, metaclasses." width="2400" height="1196" loading="lazy" decoding="async"></div><figcaption><p>Metaclasses are powerful but hard to combine: a class can have only one, and mixing two libraries&#x27; metaclasses fails. Most needs are met lower down this list.</p><pre class="code"><code>from enum import Enum
+
+class Color(Enum):
+    RED = 1
+
+print(type(Color).__name__, type(Color.RED).__name__)     # Enum is built with a metaclass</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>EnumType Color</code></pre></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>metaprogramming</dt><dd>Writing code that creates or changes code, such as classes, while the program runs.</dd><dt>type</dt><dd>The built-in metaclass: <code>type(name, bases, namespace)</code> builds a class.</dd><dt>metaclass</dt><dd>A class whose instances are classes; it controls how classes are built.</dd><dt>__init_subclass__</dt><dd>A class method on a base class that runs whenever a subclass is defined.</dd><dt>class decorator</dt><dd>A function that receives a finished class and returns it, possibly changed.</dd><dt>__prepare__</dt><dd>A metaclass hook that makes the namespace the class body runs in.</dd><dt>registry</dt><dd>A dict of classes or functions filled in automatically as they are defined.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>A class is an object built by <code>type</code>, the default metaclass.</li><li><code>__init_subclass__</code> runs for every subclass: perfect for plug-in registries.</li><li>Class decorators change a finished class; <code>@dataclass</code> is one.</li><li>A metaclass hooks into class creation itself, in a fixed order of steps.</li><li>Use the gentlest tool that works; metaclasses are a last resort.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../16-descriptors/"><span class="note-num">&larr; Lesson 16</span><span class="note-title">Descriptors</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../18-capstone-minipipe/"><span class="note-num">Lesson 18 &rarr;</span><span class="note-title">Capstone: minipipe</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

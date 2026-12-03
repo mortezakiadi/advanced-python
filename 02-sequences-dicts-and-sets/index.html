@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sequences, dicts and sets | Illustrated Advanced Python</title>
+<meta name="description" content="What is really inside a list, a dict and a set, and why that decides how fast they are. Lesson 2 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="Sequences, dicts and sets">
+<meta property="og:description" content="What is really inside a list, a dict and a set, and why that decides how fast they are.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/02-sequences-dicts-and-sets/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/02-sequences-dicts-and-sets.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 2 of 18</p>
+    <h1>Sequences, dicts and sets</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">What is really inside a list, a dict and a set, and why that decides how fast they are.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><span aria-current="page">2. sequences, dicts, sets</span></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>A list is a row of arrows to objects. A dict and a set are <strong>hash tables</strong>: they compute where a key lives instead of searching for it. Once you can picture those two layouts, the rules about slicing, hashable keys and speed stop being rules to memorise.</p></div></section>
+<section class="wrap chapter" id="two-kinds-of-sequences" aria-labelledby="two-kinds-of-sequences-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="two-kinds-of-sequences-h">Two kinds of sequences</h2></div>
+  <figure class="fig"><div class="card"><img src="images/memory.png" alt="A list of five slots with arrows to five separate int objects, and an array with the five numbers packed inside it." width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>Python sequences come in two kinds. Knowing which kind you have explains their memory use and speed.</p><ul><li><strong>1. Container sequences</strong> (<code>list</code>, <code>tuple</code>, <code>collections.deque</code>) hold <em>references</em>: arrows to objects that live somewhere else. One list can hold an int, a string and another list.</li><li><strong>2. Flat sequences</strong> (<code>str</code>, <code>bytes</code>, <code>array.array</code>) hold the raw values themselves, packed next to each other. They are smaller, but every item must be the same simple type.</li></ul><pre class="code"><code>import sys
+from array import array
+
+nums = list(range(100_000))
+packed = array(&quot;i&quot;, nums)
+# getsizeof counts the list&#x27;s own slots; the int objects cost extra on top of that
+list_bytes = sys.getsizeof(nums) + sum(sys.getsizeof(n) for n in nums)
+print(f&quot;list + its ints: {list_bytes:&gt;9,} bytes&quot;)
+print(f&quot;array(&#x27;i&#x27;):      {sys.getsizeof(packed):&gt;9,} bytes&quot;)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>list + its ints: 3,600,056 bytes
+array(&#x27;i&#x27;):        400,080 bytes</code></pre><p>For millions of numbers, NumPy arrays use the same flat idea and add fast math on top.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="slicing-and-unpacking" aria-labelledby="slicing-and-unpacking-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="slicing-and-unpacking-h">Slicing and unpacking</h2></div>
+  <figure class="fig"><div class="card"><img src="images/slicing.png" alt="The word PYTHONIC four times, with s[2:5], s[:3], s[-3:] and s[::2] highlighted." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>A slice copies out a run of items. The rule &quot;stop is not included&quot; sounds odd, but it makes the arithmetic clean.</p><ul><li><code>s[2:5]</code> has <code>5 - 2 = 3</code> items. The length of a slice is always <code>stop - start</code>.</li><li><code>s[:3]</code> and <code>s[3:]</code> split the sequence into two parts with no overlap and nothing missing.</li><li>A slice is really an object: <code>s[2:5]</code> calls <code>s.__getitem__(slice(2, 5, None))</code>. That is how the Playlist in Lesson 1 got slicing for free.</li></ul><pre class="code"><code>s = &quot;PYTHONIC&quot;
+print(s[2:5], s[:3], s[-3:], s[::2], s[::-1])
+print(s[:3] + s[3:] == s)
+cut = slice(2, 5)            # name a slice once, reuse it
+print(s[cut], [10, 20, 30, 40, 50, 60][cut])</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>THO PYT NIC PTOI CINOHTYP
+True
+THO [30, 40, 50]</code></pre></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/unpack.png" alt="Five numbers with names under them: first takes 10, second 20, *middle takes 30 and 40, last takes 50." width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Unpacking assigns each item of a sequence to its own name, in order. One name may carry a star to soak up the rest.</p><pre class="code"><code>first, second, *middle, last = [10, 20, 30, 40, 50]
+print(first, second, middle, last)
+
+a, b = 1, 2
+a, b = b, a                  # swap without a temporary variable
+print(a, b)
+
+for name, (lat, lon) in [(&quot;Oslo&quot;, (59.9, 10.7)), (&quot;Lima&quot;, (-12.0, -77.0))]:
+    print(f&quot;{name:5} {lat:6.1f} {lon:6.1f}&quot;)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>10 20 [30, 40] 50
+2 1
+Oslo    59.9   10.7
+Lima   -12.0  -77.0</code></pre><p>The last example unpacks a nested tuple right inside the <code>for</code> line. The same pattern-shaped thinking returns in Lesson 13 with <code>match</code>.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="dicts-and-hashing" aria-labelledby="dicts-and-hashing-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="dicts-and-hashing-h">Dicts and hashing</h2></div>
+  <figure class="fig"><div class="card"><img src="images/hash.png" alt="Three keys go through hash() to slot numbers in an 8-slot table, where each key and its value are stored." width="2400" height="1440" loading="lazy" decoding="async"></div><figcaption><p>Looking up a key in a dict takes about the same time whether the dict has 10 items or 10 million. The trick is that Python never searches. It computes where the key must be.</p><ul><li><code>hash(key)</code> turns the key into a big integer. Python uses part of it to choose a slot in an internal table.</li><li><strong>1.</strong> To read <code>d[&#x27;kiwi&#x27;]</code>, Python hashes <code>&#x27;kiwi&#x27;</code> again, goes to the same slot, and compares the key stored there with <code>==</code>.</li><li>When two keys land on the same slot (a <strong>collision</strong>), Python tries other slots in a fixed order. Python also grows the table before it gets full, so collisions stay rare.</li></ul><pre class="code"><code>stock = {&quot;apple&quot;: 5, &quot;kiwi&quot;: 2, &quot;fig&quot;: 9}
+print(stock[&quot;kiwi&quot;], &quot;fig&quot; in stock, stock.get(&quot;plum&quot;, 0))
+print(hash(&quot;kiwi&quot;) == hash(&quot;kiwi&quot;), hash(42), hash((1, 2)) == hash((1, 2)))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>2 True 0
+True 42 True</code></pre><p>Since Python 3.7 a dict also remembers the order you inserted keys in. That is a guarantee of the language, not an accident.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/hashable.png" alt="Two cards: hashable types such as str, int and tuple, and unhashable types such as list, dict and set." width="2400" height="860" loading="lazy" decoding="async"></div><figcaption><p>If a key could change after it was stored, its hash would change, and the dict would look in the wrong slot. So Python refuses mutable keys up front.</p><pre class="code"><code>seen = {(1, 2): &quot;point&quot;}            # a tuple is fine
+print(seen[(1, 2)])
+bad = {[1, 2]: &quot;point&quot;}             # raises</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>point
+Traceback (most recent call last):
+  ...
+TypeError: unhashable type: &#x27;list&#x27;</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="sets-and-dict-tools" aria-labelledby="sets-and-dict-tools-h">
+  <div class="chapter-head"><span class="chapter-num">04</span><h2 id="sets-and-dict-tools-h">Sets and dict tools</h2></div>
+  <figure class="fig"><div class="card"><img src="images/sets.png" alt="Two overlapping circles of names, with the results of a &amp; b, a | b, a - b and a ^ b listed beside them." width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>A set is a dict with only keys. That gives you two things: duplicates disappear, and <code>x in s</code> is fast.</p><pre class="code"><code>devs = {&quot;ana&quot;, &quot;bo&quot;, &quot;cy&quot;, &quot;di&quot;}
+writers = {&quot;cy&quot;, &quot;di&quot;, &quot;eve&quot;}
+print(sorted(devs &amp; writers), sorted(devs | writers))
+print(sorted(devs - writers), sorted(devs ^ writers))
+print(sorted(set(&quot;mississippi&quot;)))        # duplicates vanish</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[&#x27;cy&#x27;, &#x27;di&#x27;] [&#x27;ana&#x27;, &#x27;bo&#x27;, &#x27;cy&#x27;, &#x27;di&#x27;, &#x27;eve&#x27;]
+[&#x27;ana&#x27;, &#x27;bo&#x27;] [&#x27;ana&#x27;, &#x27;bo&#x27;, &#x27;eve&#x27;]
+[&#x27;i&#x27;, &#x27;m&#x27;, &#x27;p&#x27;, &#x27;s&#x27;]</code></pre><p>Turning a list into a set before many <code>in</code> checks is one of the cheapest speed-ups in Python: one pass to build it, then each check is instant.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/helpers.png" alt="Four rows: Counter, defaultdict, setdefault and the | merge operator, each with what it does." width="2400" height="1164" loading="lazy" decoding="async"></div><figcaption><p>Most dict code is counting, grouping, or merging. Each of those has a ready-made tool.</p><pre class="code"><code>from collections import Counter, defaultdict
+
+print(Counter(&quot;banana&quot;).most_common(2))
+
+by_letter = defaultdict(list)
+for word in [&quot;apple&quot;, &quot;avocado&quot;, &quot;banana&quot;, &quot;blueberry&quot;, &quot;cherry&quot;]:
+    by_letter[word[0]].append(word)
+print(dict(by_letter))
+
+defaults = {&quot;color&quot;: &quot;blue&quot;, &quot;size&quot;: &quot;M&quot;}
+print(defaults | {&quot;size&quot;: &quot;L&quot;})</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[(&#x27;a&#x27;, 3), (&#x27;n&#x27;, 2)]
+{&#x27;a&#x27;: [&#x27;apple&#x27;, &#x27;avocado&#x27;], &#x27;b&#x27;: [&#x27;banana&#x27;, &#x27;blueberry&#x27;], &#x27;c&#x27;: [&#x27;cherry&#x27;]}
+{&#x27;color&#x27;: &#x27;blue&#x27;, &#x27;size&#x27;: &#x27;L&#x27;}</code></pre></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>container sequence</dt><dd>A sequence that holds references to other objects, like <code>list</code> or <code>tuple</code>.</dd><dt>flat sequence</dt><dd>A sequence that stores raw values packed together, like <code>str</code>, <code>bytes</code> or <code>array.array</code>.</dd><dt>slice</dt><dd>A run of items picked by <code>[start:stop:step]</code>. Start is included, stop is not.</dd><dt>unpacking</dt><dd>Assigning the items of a sequence to several names at once: <code>a, b = pair</code>.</dd><dt>hash</dt><dd>An integer computed from a value. Equal values must have equal hashes.</dd><dt>hashable</dt><dd>An object whose hash never changes, so it can be a dict key or a set member.</dd><dt>hash table</dt><dd>The structure under dicts and sets: a table of slots chosen by hash, so lookups skip searching.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Lists and tuples hold references to objects. <code>str</code>, <code>bytes</code> and <code>array</code> hold packed values.</li><li>A slice <code>[start:stop:step]</code> includes start and stops before stop, so its length is <code>stop - start</code>.</li><li>Unpacking, with an optional <code>*rest</code>, gives names to parts of a sequence in one line.</li><li>Dicts and sets are hash tables, so lookups and <code>in</code> checks are fast at any size. Keys must be hashable.</li><li><code>Counter</code>, <code>defaultdict</code>, <code>setdefault</code> and <code>|</code> cover most counting, grouping and merging.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../01-the-data-model/"><span class="note-num">&larr; Lesson 1</span><span class="note-title">The data model</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../03-text-and-bytes/"><span class="note-num">Lesson 3 &rarr;</span><span class="note-title">Text and bytes</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Functions are objects | Illustrated Advanced Python</title>
+<meta name="description" content="Pass functions in, return them, keep them in a dict: functions are values too. Lesson 6 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="Functions are objects">
+<meta property="og:description" content="Pass functions in, return them, keep them in a dict: functions are values too.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/06-functions-are-objects/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/06-functions-are-objects.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 6 of 18</p>
+    <h1>Functions are objects</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Pass functions in, return them, keep them in a dict: functions are values too.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><span aria-current="page">6. functions are objects</span></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>A function in Python is an <strong>object</strong>, like a number or a list. You can give it more names, keep it in a dict, pass it to another function and return it. That single fact makes <code>key=</code>, strategies, callbacks and decorators possible.</p></div></section>
+<section class="wrap chapter" id="functions-are-values" aria-labelledby="functions-are-values-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="functions-are-values-h">Functions are values</h2></div>
+  <figure class="fig"><div class="card"><img src="images/object.png" alt="A def statement and the function object it creates, with attributes __name__, __doc__, __defaults__ and __code__, labelled by two names." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>In Python, functions are <strong>first-class objects</strong>: they can do everything other values can. <code>def</code> builds a function object and ties a name to it, exactly as <code>=</code> would.</p><ul><li><code>hello = greet</code> does not call anything. It adds a second name to the same function, like the list labels in Lesson 5.</li><li>The function carries its own facts: its name, its docstring, its default values, and its compiled code. Calling it with <code>()</code> runs its <code>__call__</code>.</li></ul><pre class="code"><code>def greet(name, punct=&quot;!&quot;):
+    &quot;&quot;&quot;Say hello.&quot;&quot;&quot;
+    return f&quot;Hello {name}{punct}&quot;
+
+hello = greet
+print(hello(&quot;Ana&quot;), type(greet).__name__)
+print(greet.__name__, greet.__doc__, greet.__defaults__)
+tools = {&quot;greet&quot;: greet, &quot;shout&quot;: str.upper}
+print(tools[&quot;shout&quot;](tools[&quot;greet&quot;](&quot;Bo&quot;)))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>Hello Ana! function
+greet Say hello. (&#x27;!&#x27;,)
+HELLO BO!</code></pre><p>The last two lines put functions in a dict and look them up by name. That small idea is the start of every plug-in system, including the capstone.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/key.png" alt="Four words go through len to get keys 4, 3, 6, 5, then come out sorted by those keys: fig, kiwi, apple, banana." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>A function that takes another function as an argument is a <strong>higher-order function</strong>. <code>sorted</code>, <code>max</code>, <code>min</code>, <code>map</code> and <code>filter</code> all are.</p><pre class="code"><code>words = [&quot;kiwi&quot;, &quot;fig&quot;, &quot;banana&quot;, &quot;apple&quot;]
+print(sorted(words, key=len))
+print(sorted(words, key=lambda w: w[-1]))      # by last letter
+print(max(words, key=len))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[&#x27;fig&#x27;, &#x27;kiwi&#x27;, &#x27;apple&#x27;, &#x27;banana&#x27;]
+[&#x27;banana&#x27;, &#x27;apple&#x27;, &#x27;fig&#x27;, &#x27;kiwi&#x27;]
+banana</code></pre><p><code>lambda w: w[-1]</code> is a small function without a name, written inline. Use <code>lambda</code> only for short, one-expression functions like this. Anything longer deserves a <code>def</code> and a name.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="working-with-functions" aria-labelledby="working-with-functions-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="working-with-functions-h">Working with functions</h2></div>
+  <figure class="fig"><div class="card"><img src="images/mapfilter.png" alt="Four rows pairing map, filter and reduce calls with the equivalent list comprehension or built-in." width="2400" height="1036" loading="lazy" decoding="async"></div><figcaption><p>Older functional languages build everything from <code>map</code>, <code>filter</code> and <code>reduce</code>. Python has them, but a comprehension usually says the same thing more plainly.</p><pre class="code"><code>from functools import reduce
+from operator import add
+
+xs = [3, 8, 1, 6]
+print(list(map(lambda x: x * 10, xs)), [x * 10 for x in xs])
+print(list(filter(lambda x: x &gt; 2, xs)), [x for x in xs if x &gt; 2])
+print(reduce(add, xs, 0), sum(xs))
+print(list(map(str.strip, [&quot;  a &quot;, &quot; b&quot;])))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[30, 80, 10, 60] [30, 80, 10, 60]
+[3, 8, 6] [3, 8, 6]
+18 18
+[&#x27;a&#x27;, &#x27;b&#x27;]</code></pre></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/partial.png" alt="power(base, exp) passed through partial with exp=2 becomes square(base), and square(7) gives 49." width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>Sometimes you have a function with too many arguments for the place you want to use it. <code>partial</code> fixes some of them now and leaves the rest for later.</p><pre class="code"><code>from functools import partial
+
+def power(base, exp):
+    return base ** exp
+
+square = partial(power, exp=2)
+print(square(7), [square(n) for n in range(5)])
+print(square.func.__name__, square.keywords)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>49 [0, 1, 4, 9, 16]
+power {&#x27;exp&#x27;: 2}</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="strategies" aria-labelledby="strategies-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="strategies-h">Strategies</h2></div>
+  <figure class="fig"><div class="card"><img src="images/strategy.png" alt="Three shipping functions with the same shape feed into checkout, which calls whichever one it is given." width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>A <strong>strategy</strong> is one interchangeable way of doing a job. In languages without first-class functions, each strategy needs its own class. In Python, a function is enough.</p><pre class="code"><code>from dataclasses import dataclass
+
+@dataclass
+class Order:
+    total: float
+    weight_kg: float
+
+def flat_rate(order):
+    return 5.00
+
+def by_weight(order):
+    return round(1.20 * order.weight_kg, 2)
+
+def free_over_50(order):
+    return 0.0 if order.total &gt;= 50 else 7.50
+
+def checkout(order, rule):
+    return order.total + rule(order)
+
+order = Order(total=42.0, weight_kg=3.5)
+for rule in (flat_rate, by_weight, free_over_50):
+    print(f&quot;{rule.__name__:13} {checkout(order, rule):6.2f}&quot;)
+cheapest = min((flat_rate, by_weight, free_over_50), key=lambda r: r(order))
+print(&quot;cheapest:&quot;, cheapest.__name__)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>flat_rate      47.00
+by_weight      46.20
+free_over_50   49.50
+cheapest: by_weight</code></pre><p>The last line treats the strategies as data: it puts them in a tuple and picks the cheapest with <code>min</code>.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/callable.png" alt="Three kinds of callable: functions, classes, and instances whose class defines __call__." width="2400" height="840" loading="lazy" decoding="async"></div><figcaption><p>Python does not care what kind of object you call, only that it has <code>__call__</code>. Strategies can therefore be functions or objects, whichever fits.</p><pre class="code"><code>class PerKg:
+    def __init__(self, rate):
+        self.rate = rate
+    def __call__(self, order):
+        return round(self.rate * order.weight_kg, 2)
+
+express = PerKg(2.5)
+print(express(Order(10.0, 2.0)), callable(express), callable(42))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>5.0 True False</code></pre></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>first-class object</dt><dd>A value you can store, pass and return. In Python, functions are first-class.</dd><dt>higher-order function</dt><dd>A function that takes or returns another function, like <code>sorted</code> with <code>key=</code>.</dd><dt>lambda</dt><dd>A short function without a name, written as one expression: <code>lambda x: x * 2</code>.</dd><dt>comprehension</dt><dd><code>[f(x) for x in xs if ok(x)]</code>: builds a list in one readable line.</dd><dt>partial</dt><dd><code>functools.partial</code> makes a new function with some arguments already filled in.</dd><dt>strategy</dt><dd>One interchangeable way of doing a job, chosen at runtime. In Python, often just a function.</dd><dt>callable</dt><dd>Anything you can call with <code>( )</code>: functions, classes, and objects with <code>__call__</code>.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li><code>def</code> makes a function object and gives it a name. Functions have attributes and can be stored and passed.</li><li>Higher-order functions like <code>sorted(key=...)</code> take a function and call it for you.</li><li>Prefer comprehensions to <code>map</code> and <code>filter</code> unless you already have a named function.</li><li><code>partial</code> pre-fills arguments. Strategies can be plain functions with the same shape.</li><li>Anything with <code>__call__</code> is callable, so an object can stand in for a function when it needs state.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../05-names-and-mutability/"><span class="note-num">&larr; Lesson 5</span><span class="note-title">Names and mutability</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../07-closures-and-decorators/"><span class="note-num">Lesson 7 &rarr;</span><span class="note-title">Closures and decorators</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

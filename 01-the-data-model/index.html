@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The data model: how Python talks to your objects | Illustrated Advanced Python</title>
+<meta name="description" content="Why len(x), x[0] and a + b work on lists, strings and your own classes alike. Lesson 1 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="The data model: how Python talks to your objects">
+<meta property="og:description" content="Why len(x), x[0] and a + b work on lists, strings and your own classes alike.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/01-the-data-model/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/01-the-data-model.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 1 of 18</p>
+    <h1>The data model: how Python talks to your objects</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Why len(x), x[0] and a + b work on lists, strings and your own classes alike.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><span aria-current="page">1. the data model</span></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Python does not have one set of rules for built-in types and another for yours. Every piece of syntax is a call to a <strong>special method</strong>, like <code>__len__</code> or <code>__add__</code>. Write those methods on your class, and the syntax works on it exactly as it does on a list.</p></div></section>
+<section class="wrap chapter" id="the-deal-between-you-and-python" aria-labelledby="the-deal-between-you-and-python-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="the-deal-between-you-and-python-h">The deal between you and Python</h2></div>
+  <figure class="fig"><div class="card"><img src="images/syntax.png" alt="Eight pieces of everyday syntax on the left, each with an arrow to the special method Python calls on the right." width="2400" height="1532" loading="lazy" decoding="async"></div><figcaption><p>Python has a short list of method names with two underscores on each side, like <code>__len__</code>. People call them <strong>special methods</strong> or <strong>dunder methods</strong> (&quot;double underscore&quot;). When you write <code>len(x)</code>, Python does not look inside <code>x</code> itself. It calls <code>x.__len__()</code> and uses the answer.</p><ul><li>Each row of the picture is one deal between you and Python: write the method on the right, and the syntax on the left starts working on your object.</li><li>You almost never call these methods yourself. You write them, and Python calls them for you when someone uses the syntax.</li><li>This set of rules is called the <strong>Python data model</strong>. It is the reason a list, a file, a NumPy array and your own class can all be used with the same <code>len</code>, <code>[ ]</code>, <code>for</code> and <code>+</code>.</li></ul><pre class="code"><code>words = [&quot;red&quot;, &quot;green&quot;, &quot;blue&quot;]
+print(len(words), words.__len__())
+print(words[1], words.__getitem__(1))
+print(&quot;blue&quot; in words, words.__contains__(&quot;blue&quot;))
+print(3 + 4, (3).__add__(4))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>3 3
+green green
+True True
+7 7</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="getting-a-lot-from-a-little" aria-labelledby="getting-a-lot-from-a-little-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="getting-a-lot-from-a-little-h">Getting a lot from a little</h2></div>
+  <figure class="fig"><div class="card"><img src="images/freebies.png" alt="A Playlist class with only __len__ and __getitem__, and a list of seven things that work on it." width="2400" height="1340" loading="lazy" decoding="async"></div><figcaption><p>You do not need to write a method for every feature. Python builds a lot on top of a few methods, so a tiny class can feel like a real collection.</p><ul><li><strong>1. <code>__len__</code></strong> answers <code>len(p)</code>, and also lets <code>reversed</code> and <code>random.choice</code> know how many items there are.</li><li><strong>2. <code>__getitem__</code></strong> answers <code>p[i]</code>. Because it passes the index straight to a list, slices like <code>p[1:3]</code> and negative indexes like <code>p[-1]</code> work too.</li><li>A <code>for</code> loop needs <code>__iter__</code>. When a class has no <code>__iter__</code>, Python falls back to calling <code>__getitem__</code> with 0, 1, 2 and so on until it gets an <code>IndexError</code>. The <code>in</code> operator then works through that loop.</li></ul><pre class="code"><code>import random
+
+class Playlist:
+    def __init__(self, songs):
+        self._songs = list(songs)
+
+    def __len__(self):
+        return len(self._songs)
+
+    def __getitem__(self, i):
+        return self._songs[i]
+
+p = Playlist([&quot;Hey&quot;, &quot;Yesterday&quot;, &quot;Help&quot;, &quot;Something&quot;])
+print(len(p), p[0], p[-1], p[1:3])
+print([s.upper() for s in p])
+print(&quot;Help&quot; in p, list(reversed(p)))
+random.seed(1)
+print(random.choice(p))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>4 Hey Something [&#x27;Yesterday&#x27;, &#x27;Help&#x27;]
+[&#x27;HEY&#x27;, &#x27;YESTERDAY&#x27;, &#x27;HELP&#x27;, &#x27;SOMETHING&#x27;]
+True [&#x27;Something&#x27;, &#x27;Help&#x27;, &#x27;Yesterday&#x27;, &#x27;Hey&#x27;]
+Yesterday</code></pre><p>This is the main idea of the lesson: you plug into Python by writing the methods it expects, not by inheriting from a special base class.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="operators" aria-labelledby="operators-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="operators-h">Operators</h2></div>
+  <figure class="fig"><div class="card"><img src="images/add.png" alt="A flowchart: a + b first calls a.__add__(b); if that returns NotImplemented, Python calls b.__radd__(a); if that also returns NotImplemented, it raises TypeError." width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>An operator involves two objects, and either one may know how to do it. Python has a fixed order for asking.</p><ul><li><strong>1.</strong> Python calls <code>a.__add__(b)</code>. If the left object can handle the right one, it returns the answer.</li><li><strong>2.</strong> If it cannot, it must return the special value <code>NotImplemented</code> (not raise an error). Python then asks the right object with the <em>reflected</em> method <code>b.__radd__(a)</code>.</li><li><strong>3.</strong> If both say <code>NotImplemented</code>, Python raises <code>TypeError</code>. This is the error you see for <code>1 + &#x27;a&#x27;</code>.</li></ul><pre class="code"><code>class Money:
+    def __init__(self, cents):
+        self.cents = cents
+
+    def __add__(self, other):
+        if isinstance(other, Money):
+            return Money(self.cents + other.cents)
+        if isinstance(other, int):
+            return Money(self.cents + other)
+        return NotImplemented          # let the other object try
+
+    def __radd__(self, other):         # called for  int + Money
+        return self.__add__(other)
+
+    def __repr__(self):
+        return f&quot;Money({self.cents})&quot;
+
+print(Money(150) + Money(250))
+print(Money(150) + 50)
+print(50 + Money(150))                 # int.__add__ says NotImplemented, so Money.__radd__ runs
+print(sum([Money(1), Money(2), Money(3)]))   # sum starts at 0, so it needs __radd__</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>Money(400)
+Money(200)
+Money(200)
+Money(6)</code></pre><p>The last line shows why <code>__radd__</code> matters in practice. <code>sum</code> starts from <code>0</code>, so its very first step is <code>0 + Money(1)</code>.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="text-and-truth" aria-labelledby="text-and-truth-h">
+  <div class="chapter-head"><span class="chapter-num">04</span><h2 id="text-and-truth-h">Text and truth</h2></div>
+  <figure class="fig"><div class="card"><img src="images/repr.png" alt="Two cards: __repr__ is for developers and debugging, __str__ is for end users." width="2400" height="880" loading="lazy" decoding="async"></div><figcaption><p>The default text for an object is something like <code>&lt;Money object at 0x10c3...&gt;</code>, which tells you nothing. Two special methods fix that, and they serve different readers.</p><pre class="code"><code>class Money:
+    def __init__(self, cents):
+        self.cents = cents
+
+    def __repr__(self):
+        return f&quot;Money({self.cents!r})&quot;
+
+    def __str__(self):
+        return f&quot;${self.cents / 100:.2f}&quot;
+
+m = Money(150)
+print(m)            # __str__
+print(repr(m))      # __repr__
+print([m, m])       # containers show their items with __repr__
+print(f&quot;{m} and {m!r}&quot;)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>$1.50
+Money(150)
+[Money(150), Money(150)]
+$1.50 and Money(150)</code></pre></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/truth.png" alt="Three steps for deciding truth: try __bool__, then __len__, otherwise true." width="2400" height="860" loading="lazy" decoding="async"></div><figcaption><p>Writing <code>if playlist:</code> is shorter than <code>if len(playlist) &gt; 0:</code>. It works because of a three-step rule.</p><pre class="code"><code>class Playlist:
+    def __init__(self, songs):
+        self._songs = list(songs)
+    def __len__(self):
+        return len(self._songs)
+
+print(bool(Playlist([])), bool(Playlist([&quot;Help&quot;])))
+print(bool(object()), bool(0), bool(&quot;&quot;), bool(None), bool([0]))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>False True
+True False False False True</code></pre><p><code>bool([0])</code> is <code>True</code>: the list has one item, and it does not matter that the item itself is false.</p></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>special method</dt><dd>A method whose name starts and ends with two underscores, like <code>__len__</code>. Python calls it for you when you use the matching syntax.</dd><dt>dunder</dt><dd>Short for &quot;double underscore&quot;. <code>__len__</code> is read &quot;dunder len&quot;.</dd><dt>data model</dt><dd>The full list of special methods and the rules for when Python calls each one.</dd><dt>NotImplemented</dt><dd>A special value an operator method returns to say &quot;I can&#x27;t do this, ask the other object&quot;. It is not the same as the <code>NotImplementedError</code> exception.</dd><dt>reflected method</dt><dd>The right-hand version of an operator, like <code>__radd__</code>, used when the left object gives up.</dd><dt>__repr__ and __str__</dt><dd>The developer text and the user text for an object.</dd><dt>truthiness</dt><dd>Whether an object counts as true in an <code>if</code>. Decided by <code>__bool__</code>, then <code>__len__</code>, else true.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Syntax like <code>len(x)</code>, <code>x[i]</code>, <code>a + b</code> and <code>print(x)</code> is Python calling a special method on the object.</li><li>Write <code>__len__</code> and <code>__getitem__</code>, and a class gets <code>for</code>, <code>in</code>, slicing, <code>reversed</code> and <code>random.choice</code> for free.</li><li>Operator methods return <code>NotImplemented</code> to let the other object try its reflected method, such as <code>__radd__</code>.</li><li><code>__repr__</code> is for developers, <code>__str__</code> is for users. Always write <code>__repr__</code>.</li><li>Truth is <code>__bool__</code>, then <code>__len__</code>, otherwise true.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../"><span class="note-num">&larr; Back</span><span class="note-title">All lessons</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../02-sequences-dicts-and-sets/"><span class="note-num">Lesson 2 &rarr;</span><span class="note-title">Sequences, dicts, sets</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

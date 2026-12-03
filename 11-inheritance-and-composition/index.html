@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inheritance, for better or worse | Illustrated Advanced Python</title>
+<meta name="description" content="How Python finds a method, and when holding an object beats inheriting from it. Lesson 11 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="Inheritance, for better or worse">
+<meta property="og:description" content="How Python finds a method, and when holding an object beats inheriting from it.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/11-inheritance-and-composition/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/11-inheritance-and-composition.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 11 of 18</p>
+    <h1>Inheritance, for better or worse</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">How Python finds a method, and when holding an object beats inheriting from it.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><span aria-current="page">11. inheritance</span></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><a href="../18-capstone-minipipe/">18. capstone: minipipe</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Inheritance is easy to start and hard to undo. Learn how Python orders multiple bases (the <strong>MRO</strong>) and what <code>super()</code> really calls. Then learn the two big traps, subclassing built-ins and broken promises, and the usual cure, <strong>composition</strong>.</p></div></section>
+<section class="wrap chapter" id="method-resolution" aria-labelledby="method-resolution-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="method-resolution-h">Method resolution</h2></div>
+  <figure class="fig"><div class="card"><img src="images/mro.png" alt="A diamond of classes: B and C inherit from A, D inherits from B and C. The search order is D, B, C, A." width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>When a class has more than one parent, Python needs a single order to look up methods in. It computes one for every class, called the <strong>MRO</strong>, and stores it in <code>__mro__</code>.</p><ul><li>Each class comes before its parents, and parents keep the left-to-right order you wrote: <code>B</code> before <code>C</code>.</li><li><code>A</code> appears only once, after both <code>B</code> and <code>C</code>, even though both inherit from it.</li></ul><pre class="code"><code>class A:
+    def hello(self): return &quot;A&quot;
+class B(A):
+    def hello(self): return &quot;B then &quot; + super().hello()
+class C(A):
+    def hello(self): return &quot;C then &quot; + super().hello()
+class D(B, C):
+    def hello(self): return &quot;D then &quot; + super().hello()
+
+print([k.__name__ for k in D.__mro__])
+print(D().hello())</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[&#x27;D&#x27;, &#x27;B&#x27;, &#x27;C&#x27;, &#x27;A&#x27;, &#x27;object&#x27;]
+D then B then C then A</code></pre><p>Look at the output: <code>super()</code> inside <code>B</code> called <code>C</code>, not <code>A</code>. <code>super()</code> means &quot;the next class in the MRO of the object&quot;, which is not always the parent you see in the class line.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="when-inheritance-hurts" aria-labelledby="when-inheritance-hurts-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="when-inheritance-hurts-h">When inheritance hurts</h2></div>
+  <figure class="fig"><div class="card"><img src="images/builtin.png" alt="A dict subclass whose __setitem__ is used by d[&#x27;a&#x27;] = 1 but skipped by the constructor and update; UserDict fixes it." width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>Inheriting from <code>dict</code>, <code>list</code> or <code>str</code> is tempting but has a trap. Their methods are written in C and do not call your overrides.</p><pre class="code"><code>from collections import UserDict
+
+class Upper(dict):
+    def __setitem__(self, key, value):
+        super().__setitem__(key.upper(), value)
+
+d = Upper(b=2)
+d[&quot;a&quot;] = 1
+d.update(c=3)
+print(d)
+
+class Upper2(UserDict):
+    def __setitem__(self, key, value):
+        super().__setitem__(key.upper(), value)
+
+d2 = Upper2(b=2)
+d2[&quot;a&quot;] = 1
+d2.update(c=3)
+print(d2)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>{&#x27;b&#x27;: 2, &#x27;A&#x27;: 1, &#x27;c&#x27;: 3}
+{&#x27;B&#x27;: 2, &#x27;A&#x27;: 1, &#x27;C&#x27;: 3}</code></pre></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/lsp.png" alt="A stretch function written for Rectangle breaks when given a Square, because Square changes height in set_width." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Inheritance says &quot;a Square <em>is a</em> Rectangle&quot;. Code written for rectangles will believe that and rely on how rectangles behave. If the subclass changes that behaviour, it breaks code it has never seen.</p><pre class="code"><code>class Rectangle:
+    def __init__(self, w, h):
+        self.width, self.height = w, h
+    def set_width(self, w):
+        self.width = w
+    def area(self):
+        return self.width * self.height
+
+class Square(Rectangle):
+    def __init__(self, side):
+        super().__init__(side, side)
+    def set_width(self, w):
+        self.width = self.height = w
+
+def stretch(r):
+    h = r.height
+    r.set_width(10)            # a rectangle keeps its height
+    return r.area() == 10 * h
+
+print(stretch(Rectangle(2, 3)), stretch(Square(3)))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>True False</code></pre><p><code>stretch</code> expects &quot;width becomes 10, height stays the same&quot;. The square&#x27;s area became 100 instead of 30, because <code>set_width</code> quietly changed the height too. The rule that says when a subclass is safe to use in place of its parent is the <strong>Liskov substitution principle</strong>.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="alternatives" aria-labelledby="alternatives-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="alternatives-h">Alternatives</h2></div>
+  <figure class="fig"><div class="card"><img src="images/compose.png" alt="Two cards: inheritance for is-a relationships, composition for has-a; composition is usually the better default." width="2400" height="860" loading="lazy" decoding="async"></div><figcaption><p>A common rule of thumb: prefer <strong>composition</strong> to inheritance. Instead of becoming a more specialised class, an object <em>holds</em> other objects and asks them to do parts of the job.</p><pre class="code"><code>class EmailSender:
+    def send(self, text): return f&quot;emailed: {text}&quot;
+
+class SlackSender:
+    def send(self, text): return f&quot;posted: {text}&quot;
+
+class Report:
+    def __init__(self, sender):
+        self.sender = sender          # has-a sender
+    def publish(self, numbers):
+        return self.sender.send(f&quot;total={sum(numbers)}&quot;)
+
+print(Report(EmailSender()).publish([1, 2, 3]))
+print(Report(SlackSender()).publish([4, 5]))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>emailed: total=6
+posted: total=9</code></pre><p>Adding a third sender means writing one small class. With inheritance, every kind of report would need a subclass per sender.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/mixin.png" alt="A JsonMixin with to_json is combined into both User and Order." width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>Multiple inheritance is safest in one narrow form: a <strong>mixin</strong>, a tiny class that adds one method set and expects to be combined with a real base class.</p><pre class="code"><code>import json
+
+class JsonMixin:
+    def to_json(self):
+        return json.dumps(vars(self))
+
+class User(JsonMixin):
+    def __init__(self, name):
+        self.name = name
+
+print(User(&quot;ana&quot;).to_json())</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>{&quot;name&quot;: &quot;ana&quot;}</code></pre></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>inheritance</dt><dd>Making a class a specialised version of another, getting all its methods.</dd><dt>MRO</dt><dd>Method resolution order: the single order in which Python searches a class and its bases, in <code>__mro__</code>.</dd><dt>super()</dt><dd>Calls the next class in the MRO of the current object, not necessarily the visible parent.</dd><dt>UserDict</dt><dd>A Python-written dict base class whose methods route through your overrides.</dd><dt>Liskov substitution principle</dt><dd>A subclass must work anywhere its base class is expected, keeping its promises.</dd><dt>composition</dt><dd>Building an object out of other objects it holds and calls (has-a).</dd><dt>mixin</dt><dd>A small class that adds one ability and is meant to be combined with other bases.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Python searches methods in the MRO. <code>super()</code> follows the MRO, so it can reach a sibling class.</li><li>Subclassing <code>dict</code> or <code>list</code> can skip your overrides. Use <code>UserDict</code> or <code>UserList</code>.</li><li>A subclass that weakens the parent&#x27;s promises breaks the Liskov substitution principle.</li><li>Prefer composition: hold a part and call it, rather than inherit from it.</li><li>If you use multiple inheritance, keep it to small mixins.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../10-protocols-and-abcs/"><span class="note-num">&larr; Lesson 10</span><span class="note-title">Protocols and ABCs</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../12-iterators-and-generators/"><span class="note-num">Lesson 12 &rarr;</span><span class="note-title">Iterators and generators</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

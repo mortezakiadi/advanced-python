@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capstone: build an extensible data pipeline | Illustrated Advanced Python</title>
+<meta name="description" content="Every idea from the course in one small framework that others can extend. Lesson 18 of 18 in Illustrated Advanced Python.">
+<meta property="og:title" content="Capstone: build an extensible data pipeline">
+<meta property="og:description" content="Every idea from the course in one small framework that others can extend.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/advanced-python/18-capstone-minipipe/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%2393C5FD' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Illustrated Advanced Python</a>
+    <nav aria-label="Lesson"><a href="#words">New words</a><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/advanced-python/blob/main/code/18-capstone-minipipe.py">This lesson's code</a><a href="https://mortezakiadi.github.io/aboutme/">About me</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Illustrated Advanced Python · Lesson 18 of 18</p>
+    <h1>Capstone: build an extensible data pipeline</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Every idea from the course in one small framework that others can extend.</p>
+    <ul class="parts-bar" aria-label="All lessons"><li><a href="../01-the-data-model/">1. the data model</a></li><li><a href="../02-sequences-dicts-and-sets/">2. sequences, dicts, sets</a></li><li><a href="../03-text-and-bytes/">3. text and bytes</a></li><li><a href="../04-data-classes-and-enums/">4. data classes and enums</a></li><li><a href="../05-names-and-mutability/">5. names and mutability</a></li><li><a href="../06-functions-are-objects/">6. functions are objects</a></li><li><a href="../07-closures-and-decorators/">7. closures and decorators</a></li><li><a href="../08-type-hints/">8. type hints</a></li><li><a href="../09-a-pythonic-object/">9. a Pythonic object</a></li><li><a href="../10-protocols-and-abcs/">10. protocols and ABCs</a></li><li><a href="../11-inheritance-and-composition/">11. inheritance</a></li><li><a href="../12-iterators-and-generators/">12. iterators and generators</a></li><li><a href="../13-with-match-and-else/">13. with, match, else</a></li><li><a href="../14-threads-and-processes/">14. threads and processes</a></li><li><a href="../15-async-and-await/">15. async and await</a></li><li><a href="../16-descriptors/">16. descriptors</a></li><li><a href="../17-class-metaprogramming/">17. class metaprogramming</a></li><li><span aria-current="page">18. capstone: minipipe</span></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>The capstone builds <strong>minipipe</strong>, a small framework that reads data files, runs them through steps described by plain data, and lets anyone add new steps without touching its code. Each piece reuses something from the course: descriptors, class hooks, generators, <code>match</code>, context managers and thread pools.</p></div></section>
+<section class="wrap chapter" id="the-plan" aria-labelledby="the-plan-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="the-plan-h">The plan</h2></div>
+  <figure class="fig"><div class="card"><img src="images/overview.png" alt="A JSON-like spec of three steps is turned into a Pipeline of Filter, Convert and Top steps that rows from a CSV generator flow through." width="2400" height="1240" loading="lazy" decoding="async"></div><figcaption><p>The capstone puts the course together in one small program: <strong>minipipe</strong>, a framework for processing rows of data. It reads CSV files, runs them through a chain of steps described by plain data, and lets other people add new kinds of steps.</p><ul><li><strong>Rows</strong> are plain dicts, like <code>{&#x27;city&#x27;: &#x27;Oslo&#x27;, &#x27;amount&#x27;: &#x27;120&#x27;}</code>.</li><li>A <strong>step</strong> takes an iterable of rows and yields rows. Steps are small classes, configured by settings.</li><li>A <strong>spec</strong> is a list of dicts naming steps and their settings. It could come from a JSON file written by someone who never reads the Python code.</li><li>A <strong>pipeline</strong> holds the steps and chains them. Nothing runs until someone asks for rows.</li></ul><p>The code on this page is the whole framework. Every block runs in order, and the output is real.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/map.png" alt="A table linking each piece of minipipe to the course idea and lesson it uses." width="2400" height="1420" loading="lazy" decoding="async"></div><figcaption><p>Read this table as a review. If a row feels unclear, the lesson number says where to look again.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="steps-that-set-themselves-up" aria-labelledby="steps-that-set-themselves-up-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="steps-that-set-themselves-up-h">Steps that set themselves up</h2></div>
+  <figure class="fig"><div class="card"><img src="images/step.png" alt="A Top step class with two Settings: __init_subclass__ registers it, __set_name__ names its settings, __set__ validates values." width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>First the building blocks: a <code>Setting</code> descriptor that checks its value, and a <code>Step</code> base class that registers every subclass and builds its <code>__init__</code> from its settings.</p><pre class="code"><code>import csv
+import heapq
+import time
+from collections.abc import Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import Any
+
+Row = dict[str, Any]
+REQUIRED = object()                      # a marker: &quot;this setting has no default&quot;
+
+
+class Setting:
+    &quot;&quot;&quot;A step setting that checks its type and an optional rule when it is set (Lesson 16).&quot;&quot;&quot;
+    def __init__(self, kind, check=None, default=REQUIRED):
+        self.kind, self.check, self.default = kind, check, default
+
+    def __set_name__(self, owner, name):
+        self.name = name
+
+    def __get__(self, obj, owner=None):
+        return self if obj is None else obj.__dict__[self.name]
+
+    def __set__(self, obj, value):
+        if not isinstance(value, self.kind):
+            raise TypeError(f&quot;{self.name} must be {self.kind.__name__}, got {value!r}&quot;)
+        if self.check and not self.check(value):
+            raise ValueError(f&quot;{self.name}={value!r} is not allowed&quot;)
+        obj.__dict__[self.name] = value
+
+
+class Step:
+    &quot;&quot;&quot;Base class for steps. A subclass names itself in the class line and is registered (Lesson 17).&quot;&quot;&quot;
+    registry: dict[str, type[&quot;Step&quot;]] = {}
+
+    def __init_subclass__(cls, name, **kw):
+        super().__init_subclass__(**kw)
+        cls.step_name = name
+        cls.settings = {k: v for k, v in vars(cls).items() if isinstance(v, Setting)}
+        Step.registry[name] = cls
+
+    def __init__(self, **values):
+        unknown = values.keys() - self.settings.keys()
+        if unknown:
+            raise TypeError(f&quot;{self.step_name}: unknown settings {sorted(unknown)}&quot;)
+        for name, setting in self.settings.items():
+            value = values.get(name, setting.default)
+            if value is REQUIRED:
+                raise TypeError(f&quot;{self.step_name}: missing setting {name!r}&quot;)
+            setattr(self, name, value)            # goes through Setting.__set__
+
+    def __call__(self, rows: Iterable[Row]) -&gt; Iterator[Row]:
+        raise NotImplementedError
+
+    def __repr__(self):
+        args = &quot;, &quot;.join(f&quot;{k}={getattr(self, k)!r}&quot; for k in self.settings)
+        return f&quot;{type(self).__name__}({args})&quot;</code></pre><p><code>Step.__init__</code> is written once and works for every step, because each subclass&#x27;s settings were collected when the subclass was defined.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/builtins.png" alt="Four step boxes: filter, convert, select and top, with their settings." width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>With the base class in place, each built-in step is a few lines. Each <code>__call__</code> is a generator, so steps chain lazily (Lesson 12).</p><pre class="code"><code>class Filter(Step, name=&quot;filter&quot;):
+    field = Setting(str)
+    equals = Setting(object)
+    def __call__(self, rows):
+        return (r for r in rows if r.get(self.field) == self.equals)
+
+class Convert(Step, name=&quot;convert&quot;):
+    field = Setting(str)
+    to = Setting(str, check=lambda v: v in {&quot;int&quot;, &quot;float&quot;})
+    def __call__(self, rows):
+        cast = {&quot;int&quot;: int, &quot;float&quot;: float}[self.to]
+        for r in rows:
+            yield {**r, self.field: cast(r[self.field])}
+
+class Select(Step, name=&quot;select&quot;):
+    fields = Setting(list)
+    def __call__(self, rows):
+        for r in rows:
+            yield {k: r[k] for k in self.fields}
+
+class Top(Step, name=&quot;top&quot;):
+    n = Setting(int, check=lambda v: v &gt; 0)
+    by = Setting(str)
+    def __call__(self, rows):
+        yield from heapq.nlargest(self.n, rows, key=lambda r: r[self.by])
+
+print(sorted(Step.registry))
+print(Top(n=2, by=&quot;amount&quot;))
+try:
+    Top(n=-1, by=&quot;amount&quot;)
+except ValueError as e:
+    print(&quot;ValueError:&quot;, e)
+try:
+    Convert(field=&quot;amount&quot;, to=&quot;decimal&quot;)
+except ValueError as e:
+    print(&quot;ValueError:&quot;, e)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>[&#x27;convert&#x27;, &#x27;filter&#x27;, &#x27;select&#x27;, &#x27;top&#x27;]
+Top(n=2, by=&#x27;amount&#x27;)
+ValueError: n=-1 is not allowed
+ValueError: to=&#x27;decimal&#x27; is not allowed</code></pre></figcaption></figure>
+</section>
+<section class="wrap chapter" id="building-and-running-pipelines" aria-labelledby="building-and-running-pipelines-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="building-and-running-pipelines-h">Building and running pipelines</h2></div>
+  <figure class="fig"><div class="card"><img src="images/spec.png" alt="Three match cases turn a spec item into a step: a dict with settings, a plain name, or an error; then the registry and the class build the step." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>The <code>Pipeline</code> is a dataclass that <strong>holds</strong> its steps (composition, Lesson 11). Its <code>from_spec</code> classmethod (Lesson 9) uses <code>match</code> (Lesson 13) to read each spec item by its shape.</p><pre class="code"><code>@dataclass
+class Pipeline:
+    steps: list[Step]
+
+    @classmethod
+    def from_spec(cls, spec: list) -&gt; &quot;Pipeline&quot;:
+        steps = []
+        for item in spec:
+            match item:
+                case {&quot;step&quot;: str(name), **settings}:
+                    pass
+                case str(name):
+                    settings = {}
+                case _:
+                    raise ValueError(f&quot;cannot read spec item {item!r}&quot;)
+            if name not in Step.registry:
+                raise ValueError(f&quot;unknown step {name!r}; known: {sorted(Step.registry)}&quot;)
+            steps.append(Step.registry[name](**settings))
+        return cls(steps)
+
+    def run(self, rows: Iterable[Row]) -&gt; Iterator[Row]:
+        for step in self.steps:
+            rows = step(rows)          # just chains generators; nothing runs yet
+        return iter(rows)
+
+spec = [{&quot;step&quot;: &quot;filter&quot;, &quot;field&quot;: &quot;country&quot;, &quot;equals&quot;: &quot;NO&quot;},
+        {&quot;step&quot;: &quot;convert&quot;, &quot;field&quot;: &quot;amount&quot;, &quot;to&quot;: &quot;float&quot;},
+        {&quot;step&quot;: &quot;top&quot;, &quot;n&quot;: 2, &quot;by&quot;: &quot;amount&quot;}]
+pipe = Pipeline.from_spec(spec)
+print(pipe)
+try:
+    Pipeline.from_spec([&quot;sort&quot;])
+except ValueError as e:
+    print(&quot;ValueError:&quot;, e)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>Pipeline(steps=[Filter(field=&#x27;country&#x27;, equals=&#x27;NO&#x27;), Convert(field=&#x27;amount&#x27;, to=&#x27;float&#x27;), Top(n=2, by=&#x27;amount&#x27;)])
+ValueError: unknown step &#x27;sort&#x27;; known: [&#x27;convert&#x27;, &#x27;filter&#x27;, &#x27;select&#x27;, &#x27;top&#x27;]</code></pre></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/run.png" alt="Four boxes: read_csv generator, pipe.run chaining steps, a timed context manager, and a thread pool for several files." width="2400" height="860" loading="lazy" decoding="async"></div><figcaption><p>Now some data and a way to run it. The sample files are made up here, so the example has no outside dependencies.</p><pre class="code"><code>import random
+
+random.seed(7)
+cities = {&quot;NO&quot;: [&quot;Oslo&quot;, &quot;Bergen&quot;], &quot;SE&quot;: [&quot;Malmo&quot;, &quot;Lund&quot;], &quot;DK&quot;: [&quot;Aarhus&quot;]}
+for region in [&quot;north&quot;, &quot;south&quot;, &quot;east&quot;]:
+    with open(f&quot;sales-{region}.csv&quot;, &quot;w&quot;, newline=&quot;&quot;, encoding=&quot;utf-8&quot;) as f:
+        w = csv.writer(f)
+        w.writerow([&quot;city&quot;, &quot;country&quot;, &quot;product&quot;, &quot;amount&quot;])
+        for _ in range(2000):
+            country = random.choice(list(cities))
+            w.writerow([random.choice(cities[country]), country,
+                        random.choice([&quot;pen&quot;, &quot;cup&quot;, &quot;lamp&quot;]), round(random.uniform(1, 500), 2)])
+
+def read_csv(path: str) -&gt; Iterator[Row]:
+    with open(path, newline=&quot;&quot;, encoding=&quot;utf-8&quot;) as f:
+        yield from csv.DictReader(f)
+
+@contextmanager
+def timed(label):
+    start = time.perf_counter()
+    stats = {&quot;rows&quot;: 0}
+    yield stats
+    print(f&quot;{label:18} {stats[&#x27;rows&#x27;]} rows out in {(time.perf_counter() - start) * 1000:.0f} ms&quot;)
+
+def run_file(path: str) -&gt; list[Row]:
+    with timed(path) as stats:
+        out = list(pipe.run(read_csv(path)))
+        stats[&quot;rows&quot;] = len(out)
+    return out
+
+for row in run_file(&quot;sales-north.csv&quot;):
+    print(&quot;  &quot;, row)
+
+with ThreadPoolExecutor(max_workers=3) as pool:
+    results = list(pool.map(run_file, [&quot;sales-north.csv&quot;, &quot;sales-south.csv&quot;, &quot;sales-east.csv&quot;]))
+best = max((r for rs in results for r in rs), key=lambda r: r[&quot;amount&quot;])
+print(&quot;best Norwegian sale overall:&quot;, best)</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>sales-north.csv    2 rows out in 3 ms
+   {&#x27;city&#x27;: &#x27;Oslo&#x27;, &#x27;country&#x27;: &#x27;NO&#x27;, &#x27;product&#x27;: &#x27;pen&#x27;, &#x27;amount&#x27;: 498.07}
+   {&#x27;city&#x27;: &#x27;Oslo&#x27;, &#x27;country&#x27;: &#x27;NO&#x27;, &#x27;product&#x27;: &#x27;cup&#x27;, &#x27;amount&#x27;: 497.67}
+sales-south.csv    2 rows out in 8 ms
+sales-north.csv    2 rows out in 8 ms
+sales-east.csv     2 rows out in 6 ms
+best Norwegian sale overall: {&#x27;city&#x27;: &#x27;Bergen&#x27;, &#x27;country&#x27;: &#x27;NO&#x27;, &#x27;product&#x27;: &#x27;cup&#x27;, &#x27;amount&#x27;: 498.61}</code></pre><p>The timer lines can appear in any order, because three threads run the files at the same time. The final answer does not depend on that order.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="extending-it" aria-labelledby="extending-it-h">
+  <div class="chapter-head"><span class="chapter-num">04</span><h2 id="extending-it-h">Extending it</h2></div>
+  <figure class="fig"><div class="card"><img src="images/extend.png" alt="Inside an unchanged minipipe box are the built-in steps and the registry; a Tag step defined in another file joins the registry on its own." width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>The real test of a framework is whether other people can add to it. A new step lives in <em>their</em> code. Defining the class registers it, and specs can use it at once.</p><pre class="code"><code>class Tag(Step, name=&quot;tag&quot;):
+    field = Setting(str)
+    value = Setting(str)
+    def __call__(self, rows):
+        for r in rows:
+            yield {**r, self.field: self.value}
+
+pipe2 = Pipeline.from_spec([
+    {&quot;step&quot;: &quot;filter&quot;, &quot;field&quot;: &quot;product&quot;, &quot;equals&quot;: &quot;lamp&quot;},
+    {&quot;step&quot;: &quot;convert&quot;, &quot;field&quot;: &quot;amount&quot;, &quot;to&quot;: &quot;float&quot;},
+    {&quot;step&quot;: &quot;top&quot;, &quot;n&quot;: 3, &quot;by&quot;: &quot;amount&quot;},
+    {&quot;step&quot;: &quot;select&quot;, &quot;fields&quot;: [&quot;city&quot;, &quot;amount&quot;]},
+    {&quot;step&quot;: &quot;tag&quot;, &quot;field&quot;: &quot;source&quot;, &quot;value&quot;: &quot;east&quot;},
+])
+for row in pipe2.run(read_csv(&quot;sales-east.csv&quot;)):
+    print(row)
+print(sorted(Step.registry))</code></pre><p class="out-label">What it prints</p><pre class="code out"><code>{&#x27;city&#x27;: &#x27;Aarhus&#x27;, &#x27;amount&#x27;: 499.2, &#x27;source&#x27;: &#x27;east&#x27;}
+{&#x27;city&#x27;: &#x27;Aarhus&#x27;, &#x27;amount&#x27;: 499.03, &#x27;source&#x27;: &#x27;east&#x27;}
+{&#x27;city&#x27;: &#x27;Lund&#x27;, &#x27;amount&#x27;: 498.67, &#x27;source&#x27;: &#x27;east&#x27;}
+[&#x27;convert&#x27;, &#x27;filter&#x27;, &#x27;select&#x27;, &#x27;tag&#x27;, &#x27;top&#x27;]</code></pre><p>This design follows the <strong>open-closed principle</strong>: code should be open for extension and closed for modification. Adding behaviour should mean adding code, not changing code that already works.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/exercises.png" alt="Five numbered exercises for extending minipipe: dedupe, a JSON spec, a Sink protocol with mypy, an async source, and a @step decorator." width="2400" height="1280" loading="lazy" decoding="async"></div><figcaption><p>The framework is small on purpose. These exercises grow it, and each points back at the lessons it practises. The code for this lesson is in the code folder, ready to change.</p></figcaption></figure>
+</section>
+  <section class="wrap words" id="words" aria-labelledby="words-h"><div class="note note--blue" style="--r:-.6deg"><span class="note-title" id="words-h">New words in this lesson</span><dl><dt>framework</dt><dd>Code that calls your code: you supply the parts (steps), it supplies the structure (pipelines).</dd><dt>spec</dt><dd>A plain-data description of what to run, kept separate from the code that runs it.</dd><dt>plug-in</dt><dd>A piece of code that adds a feature to a framework without changing the framework.</dd><dt>registry</dt><dd>The dict that maps step names to step classes, filled by <code>__init_subclass__</code>.</dd><dt>composition</dt><dd>The pipeline holds a list of steps instead of inheriting from them.</dd><dt>open-closed principle</dt><dd>Open for extension, closed for modification: add features by adding code.</dd></dl></div></section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Steps are small callable classes; settings are descriptors that validate themselves.</li><li><code>__init_subclass__</code> registers each step by name, so specs can refer to it.</li><li><code>match</code> reads each spec item by shape; the pipeline holds and chains the steps.</li><li>Generators keep memory flat; a context manager times runs; a thread pool runs files together.</li><li>New steps plug in from outside the framework: the open-closed principle.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More lessons">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../17-class-metaprogramming/"><span class="note-num">&larr; Lesson 17</span><span class="note-title">Class metaprogramming</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="https://mortezakiadi.github.io/aboutme/"><span class="note-num">Done &rarr;</span><span class="note-title">More of my work</span><span class="note-cta">Visit my page</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. The code on this page was run to make it, and the printed output is real. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>
